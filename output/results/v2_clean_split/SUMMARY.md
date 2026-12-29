@@ -1,0 +1,81 @@
+# Results on the clean split
+
+Values are percentages. See the README for the protocol.
+
+## Corel-10K, gallery `test`, map
+
+| Run | Seeds | image | text | fused | fused_late | gallery_text |
+|---|---|---|---|---|---|---|
+| zeroshot_extended | 1 | 64.86 | 22.22 | 66.23 | 65.98 | 66.35 |
+| zeroshot_primary | 1 | 64.86 | 50.59 | 71.46 | 69.68 | 69.14 |
+| zeroshot | 1 | 64.86 | 55.87 | 72.11 | 71.13 | 70.11 |
+
+## Corel-10K, gallery `full`, map
+
+| Run | Seeds | image | text | fused | fused_late | gallery_text |
+|---|---|---|---|---|---|---|
+| zeroshot_extended | 1 | 63.55 | 20.17 | 64.98 | 64.71 | 65.17 |
+| zeroshot_primary | 1 | 63.55 | 49.42 | 70.35 | 68.50 | 68.03 |
+| zeroshot | 1 | 63.55 | 54.58 | 71.15 | 70.03 | 69.01 |
+
+## Corel-10K, gallery `full`, map@10
+
+| Run | Seeds | image | text | fused | fused_late | gallery_text |
+|---|---|---|---|---|---|---|
+| zeroshot_extended | 1 | 81.77 | 38.11 | 82.87 | 82.69 | 82.78 |
+| zeroshot_primary | 1 | 81.77 | 67.21 | 85.06 | 84.17 | 82.71 |
+| zeroshot | 1 | 81.77 | 71.98 | 84.77 | 85.06 | 83.60 |
+
+## Corel-10K, paired differences in mAP (points), gallery `test`
+
+| Comparison | Difference | 95% interval | Range over seeds | Seeds |
+|---|---|---|---|---|
+| zeroshot_extended fused vs zeroshot_extended image | +1.38 | [+0.81, +1.96] | +1.38 to +1.38 | 1 |
+| zeroshot_primary fused vs zeroshot_primary image | +6.60 | [+5.01, +8.23] | +6.60 to +6.60 | 1 |
+| zeroshot fused vs zeroshot image | +7.25 | [+5.26, +9.34] | +7.25 to +7.25 | 1 |
+| zeroshot_extended gallery_text vs zeroshot_extended image | +1.49 | [+1.02, +1.99] | +1.49 to +1.49 | 1 |
+| zeroshot_primary gallery_text vs zeroshot_primary image | +4.28 | [+3.20, +5.37] | +4.28 to +4.28 | 1 |
+| zeroshot gallery_text vs zeroshot image | +5.25 | [+4.10, +6.40] | +5.25 to +5.25 | 1 |
+| zeroshot_extended fused vs zeroshot fused | -5.87 | [-7.75, -4.05] | -5.87 to -5.87 | 1 |
+| zeroshot_primary fused vs zeroshot fused | -0.65 | [-1.47, +0.15] | -0.65 to -0.65 | 1 |
+| zeroshot fused vs zeroshot_primary fused | +0.65 | [-0.15, +1.47] | +0.65 to +0.65 | 1 |
+| zeroshot fused vs zeroshot_extended fused | +5.87 | [+4.05, +7.75] | +5.87 to +5.87 | 1 |
+
+## GHIM-10K, gallery `test`, map
+
+| Run | Seeds | image | text | fused | fused_late | gallery_text |
+|---|---|---|---|---|---|---|
+| zeroshot_extended | 1 | 84.86 | 44.78 | 86.20 | 85.73 | 86.25 |
+| zeroshot_primary | 1 | 84.86 | 74.08 | 89.45 | 87.57 | 88.62 |
+| zeroshot | 1 | 84.86 | 82.43 | 91.08 | 89.63 | 89.77 |
+
+## GHIM-10K, gallery `full`, map
+
+| Run | Seeds | image | text | fused | fused_late | gallery_text |
+|---|---|---|---|---|---|---|
+| zeroshot_extended | 1 | 84.72 | 44.34 | 86.07 | 85.62 | 86.03 |
+| zeroshot_primary | 1 | 84.72 | 73.87 | 89.36 | 87.41 | 88.39 |
+| zeroshot | 1 | 84.72 | 82.32 | 91.00 | 89.58 | 89.66 |
+
+## GHIM-10K, gallery `full`, map@10
+
+| Run | Seeds | image | text | fused | fused_late | gallery_text |
+|---|---|---|---|---|---|---|
+| zeroshot_extended | 1 | 98.51 | 74.65 | 98.77 | 98.74 | 98.69 |
+| zeroshot_primary | 1 | 98.51 | 94.83 | 98.61 | 98.60 | 98.54 |
+| zeroshot | 1 | 98.51 | 97.41 | 99.15 | 99.00 | 98.81 |
+
+## GHIM-10K, paired differences in mAP (points), gallery `test`
+
+| Comparison | Difference | 95% interval | Range over seeds | Seeds |
+|---|---|---|---|---|
+| zeroshot_extended fused vs zeroshot_extended image | +1.35 | [+0.15, +2.72] | +1.35 to +1.35 | 1 |
+| zeroshot_primary fused vs zeroshot_primary image | +4.59 | [+3.11, +6.05] | +4.59 to +4.59 | 1 |
+| zeroshot fused vs zeroshot image | +6.22 | [+4.16, +8.31] | +6.22 to +6.22 | 1 |
+| zeroshot_extended gallery_text vs zeroshot_extended image | +1.39 | [+0.61, +2.25] | +1.39 to +1.39 | 1 |
+| zeroshot_primary gallery_text vs zeroshot_primary image | +3.76 | [+1.92, +5.51] | +3.76 to +3.76 | 1 |
+| zeroshot gallery_text vs zeroshot image | +4.91 | [+2.98, +6.77] | +4.91 to +4.91 | 1 |
+| zeroshot_extended fused vs zeroshot fused | -4.88 | [-6.38, -3.29] | -4.88 to -4.88 | 1 |
+| zeroshot_primary fused vs zeroshot fused | -1.63 | [-3.00, -0.43] | -1.63 to -1.63 | 1 |
+| zeroshot fused vs zeroshot_primary fused | +1.63 | [+0.43, +3.00] | +1.63 to +1.63 | 1 |
+| zeroshot fused vs zeroshot_extended fused | +4.88 | [+3.29, +6.38] | +4.88 to +4.88 | 1 |
