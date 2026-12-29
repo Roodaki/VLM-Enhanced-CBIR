@@ -2,7 +2,6 @@ import os
 import json
 import base64
 import time
-import re
 import threading
 import tempfile
 import shutil
@@ -13,17 +12,20 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import yaml
 from groq import Groq
 
+from .data import data_root, load_env, parse_caption
+
 # ---------------------------------------------------------------------------
 # Load configuration
 # ---------------------------------------------------------------------------
 
-CONFIG_FILE = "config.yaml"
+CONFIG_FILE = "configs/captioning.yaml"
 
 with open(CONFIG_FILE, "r", encoding="utf-8") as _f:
     _cfg = yaml.safe_load(_f)
 
 # Paths
-DATASET_PATH = _cfg["paths"]["dataset"]
+load_env()
+DATASET_PATH = os.path.join(data_root(), _cfg["paths"]["dataset"])
 PROMPT_MD = _cfg["paths"]["prompt_file"]
 OUTPUT_DIR = _cfg["paths"]["output_dir"]
 
@@ -35,7 +37,7 @@ OUTPUT_FILE = os.path.join(OUTPUT_DIR, f"{_dataset_name}_captions.json")
 MODELS_LIST: list[str] = _cfg["models"]
 
 # API keys
-API_KEYS: list[str] = _cfg["api_keys"]
+API_KEYS: list[str] = [k for k in os.environ.get("GROQ_API_KEYS", "").split(",") if k]
 
 # Rate limiting
 KEY_COOLDOWN_SECONDS = _cfg["rate_limiting"]["key_cooldown_seconds"]
@@ -201,32 +203,6 @@ def encode_image(image_path: str) -> str:
         return base64.b64encode(f.read()).decode("utf-8")
 
 
-def parse_caption_content(raw_text: str) -> dict:
-    clean_text = raw_text.replace("```json", "").replace("```", "").strip()
-    try:
-        data = json.loads(clean_text)
-        if isinstance(data, dict):
-            return {
-                "primary": data.get("primary", "").strip(),
-                "extended": data.get("extended", "").strip(),
-            }
-    except json.JSONDecodeError:
-        pass
-
-    # Fallback regex — logs a warning so malformed outputs can be audited
-    print(f"   ! [PARSE WARNING] JSON decode failed; falling back to regex.")
-    primary_match = re.search(
-        r"primary[:\s]+(.*?)(?=extended:|$)", clean_text, re.IGNORECASE | re.DOTALL
-    )
-    extended_match = re.search(
-        r"extended[:\s]+(.*)", clean_text, re.IGNORECASE | re.DOTALL
-    )
-    return {
-        "primary": primary_match.group(1).strip() if primary_match else clean_text,
-        "extended": extended_match.group(1).strip() if extended_match else "",
-    }
-
-
 def is_image_fully_processed(image_entry: dict) -> bool:
     captions = image_entry.get("captions", {})
     for model_id in MODELS_LIST:
@@ -323,7 +299,7 @@ def process_image(
                     max_tokens=MAX_TOKENS,
                 )
 
-                caption = parse_caption_content(completion.choices[0].message.content)
+                caption = parse_caption(completion.choices[0].message.content)
                 json_mgr.write_caption(
                     rel_path, filename, class_label, model_id, caption
                 )

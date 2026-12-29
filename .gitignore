@@ -225,3 +225,7 @@ __marimo__/
 
 # Features can be large and are often generated from the code, so it's common to exclude them from version control.
 /output/features/
+
+# Cached resized images and embeddings
+/output/cache/
+/output/embeddings/

@@ -33902,8 +33902,8 @@
             "class_label": "39",
             "captions": {
                 "meta-llama/llama-4-scout-17b-16e-instruct": {
-                    "primary": "{\n  \"primary\": \"card playing-card queen-diamonds\",\n  \"extended\": \"palette red gold black white, layout centered, texture glossy paper, lighting bright diffuse, background black solid, text 'K' 'Q' '10'\", \n}",
-                    "extended": ""
+                    "primary": "card playing-card queen-diamonds",
+                    "extended": "palette red gold black white, layout centered, texture glossy paper, lighting bright diffuse, background black solid, text 'K' 'Q' '10'"
                 }
             }
         },
@@ -38542,8 +38542,8 @@
             "class_label": "43",
             "captions": {
                 "meta-llama/llama-4-scout-17b-16e-instruct": {
-                    "primary": "{\n  \"primary\": \"door entrance arched, house facade Victorian\",\n  \"extended\": \"palette pastel beige, layout centered frontal, texture wood painted, surface weathered worn, lighting daylight soft, atmosphere clear sunny, background blurred ornate, arch decorative mosaic, text '707'\", \n}",
-                    "extended": ""
+                    "primary": "door entrance arched, house facade Victorian",
+                    "extended": "palette pastel beige, layout centered frontal, texture wood painted, surface weathered worn, lighting daylight soft, atmosphere clear sunny, background blurred ornate, arch decorative mosaic, text '707'"
                 }
             }
         },
@@ -39132,8 +39132,8 @@
             "class_label": "44",
             "captions": {
                 "meta-llama/llama-4-scout-17b-16e-instruct": {
-                    "primary": "{\n  \"primary\": \"egg Faberg\u00e9 gold, cross yellow\",\n  \"extended\": \"palette gold black yellow, layout centered overhead, texture mosaic ornate, surface specular reflective, lighting daylight diffuse artificial, background gray uniform, text '274-PE'\",",
-                    "extended": ""
+                    "primary": "egg Faberg\u00e9 gold, cross yellow",
+                    "extended": "palette gold black yellow, layout centered overhead, texture mosaic ornate, surface specular reflective, lighting daylight diffuse artificial, background gray uniform, text '274-PE'"
                 }
             }
         },
@@ -39422,8 +39422,8 @@
             "class_label": "44",
             "captions": {
                 "meta-llama/llama-4-scout-17b-16e-instruct": {
-                    "primary": "{\n  \"primary\": \"object egg decorative, reference color-palette\",\n  \"extended\": \"palette orange white, layout centered, texture patterned intricate, material ceramic glossy, lighting daylight diffuse, background gray uniform, text 'CC BY-NC'\",\n}",
-                    "extended": ""
+                    "primary": "object egg decorative, reference color-palette",
+                    "extended": "palette orange white, layout centered, texture patterned intricate, material ceramic glossy, lighting daylight diffuse, background gray uniform, text 'CC BY-NC'"
                 }
             }
         },
@@ -39442,8 +39442,8 @@
             "class_label": "44",
             "captions": {
                 "meta-llama/llama-4-scout-17b-16e-instruct": {
-                    "primary": "{\n  \"primary\": \"egg pysanky ukrainian\",\n  \"extended\": \"palette multicolor vibrant, layout centered, texture glossy smooth, lighting overhead diffuse, background gray uniform, text '24 W'\", \n}",
-                    "extended": ""
+                    "primary": "egg pysanky ukrainian",
+                    "extended": "palette multicolor vibrant, layout centered, texture glossy smooth, lighting overhead diffuse, background gray uniform, text '24 W'"
                 }
             }
         },

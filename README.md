@@ -1,133 +1,92 @@
-# Multimodal Content-Based Image Retrieval with VLM-Generated Captions and Fine-Tuned CLIP
+# VLM-Enhanced Content-Based Image Retrieval
 
-> A research pipeline that augments visual image retrieval with LLM-generated semantic captions, fine-tunes CLIP via LoRA, and performs a systematic ablation of multimodal fusion strategies.
+Does adding text written by a vision-language model (VLM) to CLIP image embeddings improve image-to-image retrieval? This repository captions every image, optionally fine-tunes CLIP with LoRA, fuses image and caption embeddings, and measures retrieval on held-out queries.
 
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Repository Structure](#repository-structure)
-- [Methodology](#methodology)
-- [Datasets](#datasets)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Dependencies](#dependencies)
-- [License](#license)
-- [Citation](#citation)
-
-  
-## Overview
-
-This repository presents a complete, end-to-end research system for **Content-Based Image Retrieval (CBIR)** that combines vision and language modalities. The core hypothesis is that enriching CLIP's image embeddings with dense, machine-generated semantic captions improves retrieval precision, recall, and MAP compared to image-only or text-only baselines.
-
-The pipeline covers every stage of the research workflow:
-
-1. **Caption generation** — dense semantic tags are produced for each image using a vision-language model (Llama 4 Scout via Groq), guided by a carefully engineered prompt optimised for CLIP token weighting.
-2. **Fine-tuning** — `openai/clip-vit-base-patch32` is fine-tuned on the captioned dataset using **LoRA** adapters and a **UniCL-style InfoNCE loss** with mixed-precision training.
-3. **Feature extraction** — image and text encoders are run in a single forward pass; 11 fusion variants (concat, average, weighted ×9) are computed and saved together.
-4. **Retrieval evaluation** — a FAISS exact cosine-similarity index is built for each variant; Precision@K, Recall@K, F1@K, and MAP@K are computed for K ∈ {10, 20, …, 100}.
-5. **Visualisation** — training loss curves, retrieval metric plots, and t-SNE embeddings are generated for qualitative and quantitative analysis.
-
----
-
-## Repository Structure
+## Repository structure
 
 ```
-.
-├── generate_caption.py      # Stage 1 — LLM-based image captioning (async, key-rotating)
-├── train_clip.py            # Stage 2 — LoRA fine-tuning of CLIP with InfoNCE loss
-├── extract_features.py      # Stage 3 — Dual-encoder feature extraction + fusion
-├── retrieval.py             # Stage 4 — FAISS retrieval & metric evaluation
-├── plot_results.py          # Visualisation — Precision/Recall/F1/MAP@K curves
-├── plot_training.py         # Visualisation — Train/Val loss curves
-├── visualize_tsne.py        # Visualisation — t-SNE embedding visualisation
-├── prompt.md                # CLIP-optimised captioning prompt (v5)
-├── config.yaml              # Centralised configuration (paths, models, rate limits)
-└── output/
-    ├── captions/            # <dataset>_captions.json
-    ├── models/              # LoRA checkpoints + training_log.json
-    ├── features/            # clip_multimodal_features.npz
-    └── results/             # retrieval_results.json + metric PNGs
+vlm_cbir/
+  captioning.py     caption images with a VLM (Groq API)
+  data.py           captions, image cache, train/val/test splits
+  model.py          CLIP with LoRA, embedding extraction
+  losses.py         InfoNCE, UniCL, label proxies
+  train.py          train, evaluate and save one or more runs
+  evaluate.py       protocols; fusion weights chosen on validation
+  metrics.py        fusion and exact cosine retrieval metrics
+  plots/            retrieval curves, loss curves, t-SNE
+configs/            captioning settings
+prompts/            captioning prompt
+splits/             fixed 70/10/20 splits
+tests/              unit tests and a regression test
+output/captions/    released captions
+output/results/     v1_full_dataset (first draft), v2_clean_split (current)
 ```
 
----
+## Installation
 
-## Methodology
+```bash
+git clone https://github.com/Roodaki/VLM-Enhanced-CBIR.git
+cd VLM-Enhanced-CBIR
+pip install -r requirements.txt
+cp .env.example .env    # then set CBIR_DATA_ROOT (and GROQ_API_KEYS for captioning)
+```
 
-### Caption Generation
+## Usage
 
-Images are captioned using **Llama 4 Scout 17B** (via Groq API) with a bespoke prompt designed to produce ultra-dense, machine-readable semantic tags rather than natural language descriptions. The prompt enforces:
+```bash
+python -m vlm_cbir.data Corel-10K GHIM-10K        # image cache (1.5 GB each) and splits
+python -m vlm_cbir.train --dataset Corel-10K --objective zeroshot
+python -m vlm_cbir.train --dataset Corel-10K GHIM-10K --objective infonce unicl --seed 0 1 2
+python -m pytest tests -q
+python -m vlm_cbir.captioning                     # only to caption a new dataset
+```
 
-- Strict JSON output with `primary` (≤10 tokens, taxonomy-first) and `extended` (≤40 tokens, visual modifiers) fields.
-- Front-loaded noun-adjective ordering to maximise CLIP token weighting.
-- Zero redundancy between the two fields.
+Finished runs are skipped, so an interrupted command can be repeated. Training fits in 4 GB of GPU memory.
 
-An asynchronous, key-rotating rate limiter handles Groq's per-key RPM quotas across a pool of API keys, enabling high-throughput captioning of large datasets (e.g., GHIM-10K).
+| Objective | Captions | Class labels |
+|---|---|---|
+| `zeroshot` | no training | no training |
+| `infonce` | yes | no |
+| `unicl` | yes | yes |
+| `proxy` | no text | yes |
+| `classid` | replaced by "class 17" | yes |
+| `shuffled` | permuted within each class | yes |
 
-### Fine-Tuning
+`--caption primary` or `--caption extended` uses one caption field instead of both.
 
-CLIP is fine-tuned using **LoRA** (Low-Rank Adaptation) adapters applied to both the vision and text transformer encoders, keeping the number of trainable parameters small while allowing the model to specialise on the target distribution.
+## Evaluation protocol
 
-The training objective is a **symmetric InfoNCE (contrastive) loss** — the same formulation used in the original CLIP paper — computed over image–caption pairs within each mini-batch. Key training details:
+- Each class is split 70/10/20 into train, validation and test. Identical images stay on the same side.
+- Queries are test images. The query itself is never returned.
+- `full`: the gallery is every other image. `test`: the gallery is the other test images only.
+- The training epoch and the fusion weight are chosen on validation images only.
+- An image is relevant if it has the same class label. We report mAP over the full ranking, and mAP, precision and recall at K.
 
-- Optimiser: AdamW with **OneCycleLR** scheduler
-- Mixed precision: `torch.amp.autocast` (CUDA)
-- Stratified train/validation split
-- Best checkpoint saved by minimum validation loss
-
-### Feature Extraction & Fusion
-
-After fine-tuning, both encoders are run once over the full dataset. The resulting L2-normalised image and text embeddings are combined via 11 fusion strategies saved into a single `.npz` file:
-
-| Key | Strategy | Description |
-|-----|----------|-------------|
-| `image_features` | Image-only | Baseline — visual embeddings only |
-| `text_features` | Text-only | Baseline — caption embeddings only |
-| `fused_concat` | Concatenation | `[img ‖ txt]` — dimension doubles to 2D |
-| `fused_avg` | Average | Element-wise mean, re-normalised |
-| `fused_weighted_01` … `_09` | Weighted sum | img weight ∈ {0.9, …, 0.1}, re-normalised |
-
-### Retrieval Evaluation
-
-Retrieval is performed using **FAISS `IndexFlatIP`** (exact inner product search on L2-normalised vectors, equivalent to cosine similarity). For every query image, the system excludes the query itself and ranks the remaining gallery by similarity.
-
-Four metrics are computed at each K:
-
-- **Precision@K** — fraction of top-K results that share the query's class label
-- **Recall@K** — fraction of all relevant images recovered in the top K
-- **F1@K** — harmonic mean of P@K and R@K
-- **MAP@K** — Mean Average Precision, accounting for rank order of relevant results
-
-Results are aggregated over all queries and exported to JSON for downstream plotting.
-
----
+The first draft (`v1_full_dataset`) used all images as queries, including the 90% used for training. Those numbers are kept for reference and should not be read as held-out performance.
 
 ## Datasets
 
-### Original Image Datasets
+| Dataset | Images | Classes | Source |
+|---|---|---|---|
+| Corel-10K | 10,000 | 100 | [Kaggle](https://www.kaggle.com/datasets/amirhosseinroodaki/corel-1k-corel-5k-and-corel-10k-datasets) |
+| GHIM-10K | 10,000 | 20 | [Kaggle](https://www.kaggle.com/datasets/guohey/ghim10k) |
 
-| Dataset | Images | Categories | Split | Kaggle |
-|---------|--------|------------|-------|--------|
-| **GHIM-10K** | 10,000 | 20 | Captioning + fine-tuning | [↗ Download](https://www.kaggle.com/datasets/guohey/ghim10k) |
-| **Corel-10K** | 10,000 | 100 | Retrieval evaluation | [↗ Download](https://www.kaggle.com/datasets/amirhosseinroodaki/corel-1k-corel-5k-and-corel-10k-datasets) |
-
-The dataset root is configured via `paths.dataset` in `config.yaml`.
+Both datasets are used for training and evaluation, each on its own split.
 
 ### Multimodal Datasets (MM-*)
 
-As part of this research, enriched versions of both datasets have been released — each image is paired with its LLM-generated semantic caption in the format consumed by this pipeline.
+As part of this research, enriched versions of both datasets have been released — each image is paired with its VLM-generated semantic caption in the format consumed by this pipeline.
 
 | Dataset | Based on | Kaggle |
 |---------|----------|--------|
 | **MM-GHIM-10K** | GHIM-10K + Llama 4 Scout captions | [↗ Download](https://www.kaggle.com/datasets/amirhosseinroodaki/mm-ghim-10k) |
 | **MM-Corel-10K** | Corel-10K + Llama 4 Scout captions | [↗ Download](https://www.kaggle.com/datasets/amirhosseinroodaki/mm-corel-10k) |
 
-These MM-* datasets allow skipping Stage 1 (caption generation) entirely and proceeding directly to fine-tuning or feature extraction.
+The same captions are in `output/captions/`, so caption generation can be skipped. Seven entries (five Corel-10K, two GHIM-10K) that held unparsed JSON are repaired in this repository.
 
-### Pre-Extracted Features
+### Pre-Extracted Features (first draft)
 
-To skip Stages 1–3, pre-computed `.npz` feature files are available for direct download. Each file contains all 13 arrays described in the [Feature Extraction & Fusion](#feature-extraction--fusion) section.
+These come from the first (v1) experiments, trained on 90% of the images they contain. Pre-computed `.npz` feature files are available for direct download. Each file contains all 13 arrays listed below.
 
 | Dataset | Host | Download |
 |---------|------|----------|
@@ -172,101 +131,6 @@ print(fusion_meta["fused_weighted_03"])
 # {'fusion_mode': 'weighted', 'text_weight': 0.3, 'dim': 512}
 ```
 
----
-
-## Installation
-
-```bash
-# Clone
-git clone https://github.com/Roodaki/multimodal-cbir.git
-cd auto-captioning-cbir
-
-# Install dependencies
-pip install torch torchvision transformers peft faiss-cpu \
-            pillow tqdm groq scikit-learn matplotlib numpy pyyaml
-```
-
-> For GPU-accelerated FAISS replace `faiss-cpu` with `faiss-gpu`.
-
----
-
-## Usage
-
-Run each stage in order. All paths and hyperparameters are controlled through `config.yaml`.
-
-### 1 — Generate Captions
-
-```bash
-python generate_caption.py
-```
-
-Produces `output/captions/<dataset>_captions.json`.
-
-### 2 — Fine-Tune CLIP
-
-```bash
-python train_clip.py \
-  --json-path output/captions/GHIM-10K_captions.json \
-  --img-dir data/GHIM-10K \
-  --output-dir output/models/openai_clip-vit-base-patch32
-```
-
-### 3 — Extract Features
-
-```bash
-python extract_features.py \
-  --model-dir output/models/openai_clip-vit-base-patch32 \
-  --img-dir data/GHIM-10K \
-  --json-path output/captions/GHIM-10K_captions.json \
-  --output output/features/clip_multimodal_features
-```
-
-### 4 — Evaluate Retrieval
-
-```bash
-python retrieval.py \
-  --npz-path output/features/clip_multimodal_features.npz \
-  --ks 10 20 30 40 50 \
-  --output output/results/retrieval_results.json
-```
-
-### 5 — Plot Results
-
-```bash
-python plot_results.py      # Metric curves (requires results JSON)
-python plot_training.py     # Loss curve
-python visualize_tsne.py    # t-SNE (--feature-key fused_avg, etc.)
-```
-
----
-
-## Dependencies
-
-| Package | Role |
-|---------|------|
-| `torch` | Model training and inference |
-| `transformers` | CLIP model and processor |
-| `peft` | LoRA adapter fine-tuning |
-| `faiss-cpu` / `faiss-gpu` | Approximate/exact nearest-neighbour search |
-| `groq` | Llama 4 Scout API for captioning |
-| `scikit-learn` | t-SNE dimensionality reduction |
-| `matplotlib` | Metric and embedding visualisation |
-| `pillow`, `tqdm`, `numpy` | Image I/O, progress bars, numerics |
-
----
-
 ## License
 
-This project is released under the terms of the [LICENSE](LICENSE) file in this repository.
-
----
-
-## Citation
-
-If you use this code or methodology in your research, please cite this repository:
-
-```bibtex
-TBA
-```
-
----
+See [LICENSE](LICENSE).

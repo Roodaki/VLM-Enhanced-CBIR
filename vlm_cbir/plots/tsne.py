@@ -128,7 +128,7 @@ def parse_args():
     parser.add_argument(
         "--features-path",
         type=str,
-        default="output\\features\\corel10k_clip_multimodal_features.npz",
+        required=True,
         help="Path to the .npz file containing the extracted features.",
     )
     parser.add_argument(

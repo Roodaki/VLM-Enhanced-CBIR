@@ -1,0 +1,12 @@
+# Versions used for the reported runs (Python 3.12, CUDA 12.4)
+torch==2.6.0
+transformers==5.22.1
+peft==0.19.1
+numpy==2.5.4
+pillow
+tqdm
+matplotlib
+scikit-learn
+pyyaml
+groq
+pytest

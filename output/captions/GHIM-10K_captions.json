@@ -24400,8 +24400,8 @@
       "class_label": "12",
       "captions": {
         "meta-llama/llama-4-scout-17b-16e-instruct": {
-          "primary": "{\n  \"primary\": \"building gate Tiananmen\",\n  \"extended\": \"palette red gold, layout symmetrical balanced, texture smooth plaster, surface glossy lacquer, lighting daylight clear, atmosphere sunny calm, background blue sky clear, angle low wide, text ''\n}",
-          "extended": ""
+          "primary": "building gate Tiananmen",
+          "extended": "palette red gold, layout symmetrical balanced, texture smooth plaster, surface glossy lacquer, lighting daylight clear, atmosphere sunny calm, background blue sky clear, angle low wide, text ''"
         }
       }
     },
@@ -24940,8 +24940,8 @@
       "class_label": "12",
       "captions": {
         "meta-llama/llama-4-scout-17b-16e-instruct": {
-          "primary": "{\n  \"primary\": \"architecture pagoda chinese, gate fortified\",\n  \"extended\": \"palette red gray, layout centered frontal, texture tiled roofed, material stone concrete, lighting overcast diffuse, atmosphere winter snowy, background urban blurred, contrast medium color, text ' '\n}",
-          "extended": ""
+          "primary": "architecture pagoda chinese, gate fortified",
+          "extended": "palette red gray, layout centered frontal, texture tiled roofed, material stone concrete, lighting overcast diffuse, atmosphere winter snowy, background urban blurred, contrast medium color, text ' '"
         }
       }
     },

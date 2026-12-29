@@ -1,6 +1,6 @@
 """
-plot_retrieval_metrics.py
---------------------------
+Usage: python -m vlm_cbir.plots.retrieval_curves RESULTS.json --out-dir DIR
+
 Generates four publication-quality PNGs:
   precision_at_k.png  |  map_at_k.png  |  recall_at_k.png  |  f1_at_k.png
 
@@ -8,16 +8,22 @@ All 13 variants are treated equally — same linewidth, each with a unique
 color + marker combination so the reader can distinguish every line.
 """
 
+import argparse
 import json
+import os
 import matplotlib
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 from matplotlib.lines import Line2D
 
 # ── 0. Load data ──────────────────────────────────────────────────────────────
-DATA_PATH = "output\\results\\Corel-10K\\corel10k_retrieval_results.json"
+_p = argparse.ArgumentParser()
+_p.add_argument("results", help="v1 retrieval results JSON")
+_p.add_argument("--out-dir", default=".")
+args = _p.parse_args()
+os.makedirs(args.out_dir, exist_ok=True)
 
-with open(DATA_PATH) as f:
+with open(args.results) as f:
     data = json.load(f)
 
 variants = data["variants"]
@@ -200,8 +206,9 @@ def make_plot(metric, ylabel, out_path):
     )
 
     fig.tight_layout()
+    out_path = os.path.join(args.out_dir, out_path)
     fig.savefig(out_path, bbox_inches="tight", facecolor="white")
-    print(f"Saved → {out_path}")
+    print(f"Saved {out_path}")
     plt.close(fig)
 
 
