@@ -27,7 +27,15 @@ from . import data
 from .evaluate import evaluate
 from .losses import infonce_loss, proxy_loss, unicl_loss
 from .metrics import retrieve
-from .model import BASE_MODEL, build_model, embed_images, embed_texts, extract, tokenize
+from .model import (
+    BASE_MODEL,
+    INIT_LOGIT_SCALE,
+    build_model,
+    embed_images,
+    embed_texts,
+    extract,
+    tokenize,
+)
 
 OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled")
 RESULT_DIR = "output/results/v2_clean_split"
@@ -43,6 +51,10 @@ CONFIG = dict(
     lora_dropout=0.1,
     warmup=0.1,
     max_grad_norm=1.0,
+    tune="lora",
+    lora_mlp=False,
+    augment=False,
+    init_scale=INIT_LOGIT_SCALE,
 )
 
 
@@ -82,6 +94,7 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device):
     )
     scaler = torch.amp.GradScaler(device, enabled=device == "cuda")
     rng = np.random.default_rng(seed)
+    trainable = {n for n, p in model.named_parameters() if p.requires_grad}
     best, best_state, log = -1.0, None, []
     for epoch in range(1, cfg["epochs"] + 1):
         start, total = time.time(), 0.0
@@ -92,7 +105,7 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device):
             t = torch.as_tensor(idx)
             y = labels[t.to(device)]
             with torch.amp.autocast(device, enabled=device == "cuda"):
-                img = embed_images(model, images[idx], device)
+                img = embed_images(model, images[idx], device, cfg["augment"])
                 if proxies is None:
                     txt = embed_texts(model, ids[t], mask[t], device)
             if proxies is not None:
@@ -130,7 +143,7 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device):
             best_state = {
                 k: v.detach().cpu().clone()
                 for k, v in model.state_dict().items()
-                if "lora_" in k or k.endswith("logit_scale")
+                if k in trainable
             }
     model.load_state_dict(best_state, strict=False)
     return log
@@ -145,8 +158,9 @@ def git_commit():
 COMMIT = git_commit()  # of the code this process loaded
 
 
-def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False, caption="both"):
-    name = f"{objective}{'' if caption == 'both' else '_' + caption}_seed{seed}"
+def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False, caption="both", tag=""):
+    parts = [objective] + ([caption] if caption != "both" else []) + ([tag] if tag else [])
+    name = "_".join(parts) + f"_seed{seed}"
     file = f"{result_dir}/{dataset}/{name}.json"
     if os.path.exists(file) and not force:
         print("skip", file)
@@ -157,7 +171,17 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
     split = data.load_split(dataset, items)
     images = data.load_images(dataset, items.paths)
     torch.manual_seed(seed)
-    model, scale = build_model(device, cfg["lora_rank"], cfg["lora_dropout"])
+    if device == "cuda":
+        torch.cuda.reset_peak_memory_stats()
+    model, scale = build_model(
+        device,
+        cfg["tune"],
+        cfg["lora_rank"],
+        cfg["lora_dropout"],
+        cfg["lora_mlp"],
+        cfg["init_scale"],
+    )
+    n_trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     log = []
     if objective != "zeroshot":
         log = fit(model, scale, objective, images, items, split, seed, cfg, device)
@@ -169,7 +193,7 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
     os.makedirs(emb, exist_ok=True)
     np.savez(f"{emb}/{name}.npz", img=img.astype(np.float16), txt=txt.astype(np.float16))
     np.savez_compressed(f"{emb}/{name}_per_query.npz", test=split["test"], **per_query)
-    if objective != "zeroshot":
+    if objective != "zeroshot" and cfg["tune"].startswith("lora"):
         model.save_pretrained(f"output/models/v2_clean_split/{dataset}/{name}")
     os.makedirs(os.path.dirname(file), exist_ok=True)
     best = max(log, key=lambda e: e["val_map"])["epoch"] if log else None
@@ -182,6 +206,9 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
         finished=time.strftime("%Y-%m-%d %H:%M"),
         torch=torch.__version__,
         config=copy.deepcopy(cfg) if log else {"base_model": cfg["base_model"]},
+        tag=tag,
+        trainable_parameters=n_trainable if log else 0,
+        peak_gpu_gb=round(torch.cuda.max_memory_allocated() / 1e9, 2) if device == "cuda" else None,
         best_epoch=best,
         results=summary,
         log=log,
@@ -201,14 +228,23 @@ if __name__ == "__main__":
     p.add_argument("--objective", nargs="+", choices=OBJECTIVES, required=True)
     p.add_argument("--seed", nargs="+", type=int, default=[0])
     p.add_argument("--caption", nargs="+", choices=CAPTIONS, default=["both"])
-    p.add_argument("--epochs", type=int, default=CONFIG["epochs"])
+    p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="override CONFIG; needs --tag")
+    p.add_argument("--tag", default="", help="added to the run name")
     p.add_argument("--result-dir", default=RESULT_DIR)
     p.add_argument("--force", action="store_true", help="overwrite existing results")
     a = p.parse_args()
+    cfg = dict(CONFIG)
+    for item in a.set:
+        key, value = item.split("=", 1)
+        if key not in cfg:
+            p.error(f"unknown setting {key}")
+        cfg[key] = value if isinstance(cfg[key], str) else json.loads(value)
+    if a.set and not a.tag:
+        p.error("--set needs --tag, so that runs with other settings are not mixed up")
     for s in a.seed:
         for d in a.dataset:
             for o in a.objective:
                 if o == "zeroshot" and s != a.seed[0]:
                     continue  # deterministic
                 for c in a.caption:
-                    run(d, o, s, {**CONFIG, "epochs": a.epochs}, a.result_dir, a.force, c)
+                    run(d, o, s, cfg, a.result_dir, a.force, c, a.tag)

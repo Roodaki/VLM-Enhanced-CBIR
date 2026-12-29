@@ -12,29 +12,48 @@ STD = (0.26862954, 0.26130258, 0.27577711)
 INIT_LOGIT_SCALE = 2.659  # ln(1 / 0.07), CLIP's own starting value
 
 
-def build_model(device, rank=8, dropout=0.1):
+TUNING = ("lora", "lora_vision", "projection", "full")
+PROJECTIONS = ["visual_projection", "text_projection"]
+
+
+def build_model(device, tune="lora", rank=8, dropout=0.1, mlp=False, init_scale=INIT_LOGIT_SCALE):
+    """CLIP with the requested trainable part. Returns (model, logit_scale)."""
     model = CLIPModel.from_pretrained(BASE_MODEL)
-    config = LoraConfig(
-        r=rank,
-        lora_alpha=rank,
-        lora_dropout=dropout,
-        bias="none",
-        target_modules=[
-            "q_proj",
-            "k_proj",
-            "v_proj",
-            "out_proj",
-            "visual_projection",
-            "text_projection",
-        ],
-    )
-    model = get_peft_model(model, config).to(device)
+    if tune in ("lora", "lora_vision"):
+        targets = ["q_proj", "k_proj", "v_proj", "out_proj"] + (["fc1", "fc2"] if mlp else [])
+        if tune == "lora":
+            targets += PROJECTIONS
+        else:  # a string is matched as a regular expression over full module names
+            targets = rf".*vision_model.*\.({'|'.join(targets)})|visual_projection"
+        config = LoraConfig(
+            r=rank, lora_alpha=rank, lora_dropout=dropout, bias="none", target_modules=targets
+        )
+        model = get_peft_model(model, config).to(device)
+        scale = model.base_model.model.logit_scale
+    elif tune in ("projection", "full"):
+        for name, p in model.named_parameters():
+            p.requires_grad = tune == "full" or name.split(".")[0] in PROJECTIONS
+        if tune == "full":  # same gradients, less memory: needed to fit 4 GB
+            model.gradient_checkpointing_enable({"use_reentrant": False})
+        model, scale = model.to(device), model.logit_scale
+    else:
+        raise ValueError(tune)
     # PEFT freezes the temperature. Unfreeze it and restart from CLIP's initial value.
-    scale = model.base_model.model.logit_scale
     scale.requires_grad = True
     with torch.no_grad():
-        scale.fill_(INIT_LOGIT_SCALE)
+        scale.fill_(init_scale)
     return model, scale
+
+
+def augment(x):
+    """Random resized crop (60 to 100% of the area) and horizontal flip, per image."""
+    n = len(x)
+    side = torch.empty(n, device=x.device).uniform_(0.6, 1).sqrt()
+    shift = (torch.rand(n, 2, device=x.device) * 2 - 1) * (1 - side)[:, None]
+    flip = torch.randint(0, 2, (n,), device=x.device) * 2 - 1
+    theta = torch.zeros(n, 2, 3, device=x.device)
+    theta[:, 0, 0], theta[:, 1, 1], theta[:, :, 2] = side * flip, side, shift
+    return F.grid_sample(x, F.affine_grid(theta, x.shape, align_corners=False), align_corners=False)
 
 
 def tokenize(captions):
@@ -50,8 +69,10 @@ def _embeds(out):
     return F.normalize(out if torch.is_tensor(out) else out.pooler_output, dim=-1)
 
 
-def embed_images(model, uint8_batch, device):
+def embed_images(model, uint8_batch, device, train_aug=False):
     x = torch.from_numpy(np.ascontiguousarray(uint8_batch)).to(device).float() / 255
+    if train_aug:
+        x = augment(x)
     mean = torch.tensor(MEAN, device=device).view(1, 3, 1, 1)
     std = torch.tensor(STD, device=device).view(1, 3, 1, 1)
     return _embeds(model.get_image_features(pixel_values=(x - mean) / std))

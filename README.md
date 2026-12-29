@@ -12,6 +12,7 @@ vlm_cbir/
   losses.py         InfoNCE, UniCL, label proxies
   train.py          train, evaluate and save one or more runs
   evaluate.py       protocols; fusion weights chosen on validation
+  report.py         tables and paired confidence intervals
   metrics.py        fusion and exact cosine retrieval metrics
   plots/            retrieval curves, loss curves, t-SNE
 configs/            captioning settings
@@ -37,6 +38,8 @@ cp .env.example .env    # then set CBIR_DATA_ROOT (and GROQ_API_KEYS for caption
 python -m vlm_cbir.data Corel-10K GHIM-10K        # image cache (1.5 GB each) and splits
 python -m vlm_cbir.train --dataset Corel-10K --objective zeroshot
 python -m vlm_cbir.train --dataset Corel-10K GHIM-10K --objective infonce unicl --seed 0 1 2
+python -m vlm_cbir.report > output/results/v2_clean_split/SUMMARY.md
+bash experiments.sh                               # every run, resumable
 python -m pytest tests -q
 python -m vlm_cbir.captioning                     # only to caption a new dataset
 ```
@@ -53,6 +56,7 @@ Finished runs are skipped, so an interrupted command can be repeated. Training f
 | `shuffled` | permuted within each class | yes |
 
 `--caption primary` or `--caption extended` uses one caption field instead of both.
+Other settings are changed with `--set`, for example `--tag full --set tune=full lr=1e-5`.
 
 ## Evaluation protocol
 
