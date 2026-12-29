@@ -229,3 +229,6 @@ __marimo__/
 # Cached resized images and embeddings
 /output/cache/
 /output/embeddings/
+
+# Upload folders and raw replies for Kaggle captioning
+/output/kaggle/
