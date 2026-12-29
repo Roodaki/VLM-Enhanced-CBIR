@@ -6,6 +6,7 @@ Values are percentages. See the README for the protocol.
 
 | Run | Seeds | image | text | fused | fused_late | gallery_text |
 |---|---|---|---|---|---|---|
+| unicl | 1 | 79.76 | 72.63 | 82.99 | 82.47 | 81.61 |
 | zeroshot_extended | 1 | 64.86 | 22.22 | 66.23 | 65.98 | 66.35 |
 | zeroshot_primary | 1 | 64.86 | 50.59 | 71.46 | 69.68 | 69.14 |
 | zeroshot | 1 | 64.86 | 55.87 | 72.11 | 71.13 | 70.11 |
@@ -14,6 +15,7 @@ Values are percentages. See the README for the protocol.
 
 | Run | Seeds | image | text | fused | fused_late | gallery_text |
 |---|---|---|---|---|---|---|
+| unicl | 1 | 80.77 | 72.24 | 83.46 | 82.78 | 81.81 |
 | zeroshot_extended | 1 | 63.55 | 20.17 | 64.98 | 64.71 | 65.17 |
 | zeroshot_primary | 1 | 63.55 | 49.42 | 70.35 | 68.50 | 68.03 |
 | zeroshot | 1 | 63.55 | 54.58 | 71.15 | 70.03 | 69.01 |
@@ -22,6 +24,7 @@ Values are percentages. See the README for the protocol.
 
 | Run | Seeds | image | text | fused | fused_late | gallery_text |
 |---|---|---|---|---|---|---|
+| unicl | 1 | 88.86 | 78.00 | 90.23 | 90.22 | 88.76 |
 | zeroshot_extended | 1 | 81.77 | 38.11 | 82.87 | 82.69 | 82.78 |
 | zeroshot_primary | 1 | 81.77 | 67.21 | 85.06 | 84.17 | 82.71 |
 | zeroshot | 1 | 81.77 | 71.98 | 84.77 | 85.06 | 83.60 |
@@ -30,12 +33,16 @@ Values are percentages. See the README for the protocol.
 
 | Comparison | Difference | 95% interval | Range over seeds | Seeds |
 |---|---|---|---|---|
+| unicl fused vs unicl image | +3.23 | [+2.24, +4.26] | +3.23 to +3.23 | 1 |
 | zeroshot_extended fused vs zeroshot_extended image | +1.38 | [+0.81, +1.96] | +1.38 to +1.38 | 1 |
 | zeroshot_primary fused vs zeroshot_primary image | +6.60 | [+5.01, +8.23] | +6.60 to +6.60 | 1 |
 | zeroshot fused vs zeroshot image | +7.25 | [+5.26, +9.34] | +7.25 to +7.25 | 1 |
+| unicl gallery_text vs unicl image | +1.85 | [+1.26, +2.49] | +1.85 to +1.85 | 1 |
 | zeroshot_extended gallery_text vs zeroshot_extended image | +1.49 | [+1.02, +1.99] | +1.49 to +1.49 | 1 |
 | zeroshot_primary gallery_text vs zeroshot_primary image | +4.28 | [+3.20, +5.37] | +4.28 to +4.28 | 1 |
 | zeroshot gallery_text vs zeroshot image | +5.25 | [+4.10, +6.40] | +5.25 to +5.25 | 1 |
+| unicl image vs zeroshot image | +14.90 | [+12.42, +17.48] | +14.90 to +14.90 | 1 |
+| unicl fused vs zeroshot fused | +10.88 | [+8.91, +13.02] | +10.88 to +10.88 | 1 |
 | zeroshot_extended fused vs zeroshot fused | -5.87 | [-7.75, -4.05] | -5.87 to -5.87 | 1 |
 | zeroshot_primary fused vs zeroshot fused | -0.65 | [-1.47, +0.15] | -0.65 to -0.65 | 1 |
 | zeroshot fused vs zeroshot_primary fused | +0.65 | [-0.15, +1.47] | +0.65 to +0.65 | 1 |
