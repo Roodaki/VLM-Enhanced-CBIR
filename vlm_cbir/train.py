@@ -63,6 +63,7 @@ CONFIG = dict(
     lora_mlp=False,
     augment=False,
     init_scale=INIT_LOGIT_SCALE,
+    proxy_lr=None,  # learning rate of the class vectors in "proxy"; None: same as lr
 )
 
 
@@ -105,12 +106,15 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
         n = int(items.labels.max()) + 1
         proxies = torch.nn.Parameter(torch.randn(n, 512, device=device))
         params.append(proxies)
-    opt = torch.optim.AdamW(params, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+    groups = [dict(params=params, lr=cfg["lr"])]
+    if proxies is not None and cfg["proxy_lr"]:
+        groups = [dict(params=params[:-1], lr=cfg["lr"]), dict(params=[proxies], lr=cfg["proxy_lr"])]
+    opt = torch.optim.AdamW(groups, weight_decay=cfg["weight_decay"])
     n_batches = len(train) // cfg["batch_size"]
     n_steps = -(-n_batches // cfg["grad_accum"])
     sched = torch.optim.lr_scheduler.OneCycleLR(
         opt,
-        max_lr=cfg["lr"],
+        max_lr=[g["lr"] for g in groups],
         total_steps=n_steps * cfg["epochs"],
         pct_start=cfg["warmup"],
         final_div_factor=1000,
@@ -250,7 +254,7 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
     file = f"{result_dir}/{dataset}/{name}.json"
     if os.path.exists(file) and not force:
         print("skip", file)
-        return
+        return file
     print("run", dataset, name, flush=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     items = data.load_items(dataset, CAPTIONS[caption])
@@ -271,7 +275,8 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
     log, resumed = [], []
     checkpoint = f"{CHECKPOINT_DIR}/{dataset}/{name}.pt"
     if objective != "zeroshot":
-        signature = dict(cfg, dataset=dataset, objective=objective, caption=caption, seed=seed, n_train=len(split["train"]))
+        used = {k: v for k, v in cfg.items() if v is not None}
+        signature = dict(used, dataset=dataset, objective=objective, caption=caption, seed=seed, n_train=len(split["train"]))
         log, resumed = fit(
             model, scale, objective, images, items, split, seed, cfg, device, checkpoint, signature
         )
@@ -281,10 +286,11 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
 
     emb = f"output/embeddings/{dataset}"
     os.makedirs(emb, exist_ok=True)
-    if not tag:  # screening runs keep only what the statistics need
+    screening = tag not in ("", "tuned")  # these keep only what the statistics need
+    if not screening:
         np.savez(f"{emb}/{name}.npz", img=img.astype(np.float16), txt=txt.astype(np.float16))
     np.savez_compressed(f"{emb}/{name}_per_query.npz", test=split["test"], **per_query)
-    if objective != "zeroshot" and cfg["tune"].startswith("lora"):
+    if objective != "zeroshot" and not screening and cfg["tune"].startswith("lora"):
         model.save_pretrained(f"output/models/v2_clean_split/{dataset}/{name}")
     os.makedirs(os.path.dirname(file), exist_ok=True)
     best = max(log, key=lambda e: e["val_map"])["epoch"] if log else None
@@ -315,6 +321,7 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
     print({k: (s[k]["map@10"], s[k]["map"], s[k]["text_weight"]) for k in s if "curves" not in k})
     del model
     torch.cuda.empty_cache()
+    return file
 
 
 if __name__ == "__main__":

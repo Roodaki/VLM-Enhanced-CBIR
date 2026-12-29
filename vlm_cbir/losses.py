@@ -3,7 +3,7 @@
 import torch
 import torch.nn.functional as F
 
-MAX_SCALE = 50.0
+MAX_SCALE = 100.0  # as in CLIP
 
 
 def unicl_loss(img, txt, labels, logit_scale):

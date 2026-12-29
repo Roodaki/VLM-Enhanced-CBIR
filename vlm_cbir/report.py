@@ -25,7 +25,10 @@ def load(dataset):
     for f in sorted(glob.glob(f"{RESULT_DIR}/{dataset}/*.json")):
         name, seed = os.path.basename(f)[:-5].rsplit("_seed", 1)
         with open(f, encoding="utf-8") as fh:
-            result = json.load(fh)["results"]
+            result = json.load(fh)
+        if result.get("tag") not in (None, "", "tuned"):
+            continue  # screening runs are judged on validation images only, see tuning.json
+        result = result["results"]
         q = np.load(f"output/embeddings/{dataset}/{name}_seed{seed}_per_query.npz")
         runs[name][int(seed)] = (result, {k: q[k] for k in q.files})
     return runs
@@ -70,11 +73,12 @@ def pairs(names):
     out += [((n, "gallery_text"), (n, "image")) for n in names]
     for v in ("image", "fused"):
         out += [((n, v), ("zeroshot", v)) for n in names if n != "zeroshot"]
-        for other in ("infonce", "proxy", "classid", "shuffled"):
-            out.append((("unicl", v), (other, v)))
-        for base in ("zeroshot", "unicl", "infonce"):
-            for field in ("primary", "extended"):
-                out.append(((base, v), (f"{base}_{field}", v)))
+        for t in ("", "_tuned"):
+            for other in ("infonce", "proxy", "classid", "shuffled"):
+                out.append(((f"unicl{t}", v), (other + t, v)))
+            for base in ("zeroshot", "unicl", "infonce"):
+                for field in ("primary", "extended"):
+                    out.append(((base + t, v), (f"{base}_{field}{t}", v)))
     return [p for p in out if not (p[0][0].startswith("zeroshot") and p[0][1] == p[1][1] == "image")]
 
 
