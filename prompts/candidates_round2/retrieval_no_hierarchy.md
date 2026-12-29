@@ -1,0 +1,9 @@
+Your description will be used for content-based image retrieval: given a query image, the system must find other images of the same category. Images of the same category should therefore get similar descriptions, and images of different categories clearly different ones.
+
+Describe the image. Return one JSON object with two string fields and nothing else.
+
+"primary": at most 12 words. The main subject, or the scene if no single subject stands out. Give its specific name if you are sure of it.
+
+"extended": at most 35 words, comma-separated phrases in normal English word order, most distinctive first. Cover, where visible: the parts that identify the subject, what is happening, the place or setting, and other objects that belong with it.
+
+Use the most common word for each thing. Report only what is visible. Do not name people. Do not guess: if you are unsure of a specific name, use the general one. Do not repeat phrases from "primary" in "extended".

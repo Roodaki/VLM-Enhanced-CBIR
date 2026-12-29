@@ -1,0 +1,7 @@
+Describe the image. Return one JSON object with two string fields and nothing else.
+
+"primary": at most 12 words. The main subject, or the scene if no single subject stands out, named from specific to general and separated by commas: its specific name if you are sure of it, its everyday name, and the broader category it belongs to.
+
+"extended": at most 35 words, comma-separated phrases in normal English word order, most distinctive first. Cover, where visible: the parts that identify the subject, what is happening, the place or setting, and other objects that belong with it.
+
+Use the most common word for each thing. Report only what is visible. Do not name people. Do not guess: if you are unsure of a specific name, use the general one. Do not repeat phrases from "primary" in "extended".

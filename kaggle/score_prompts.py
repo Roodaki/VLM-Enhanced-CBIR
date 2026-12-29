@@ -2,18 +2,23 @@
 
     python kaggle/score_prompts.py output/kaggle/pilot_prompts_index.json REPLIES_FOLDER [REPLIES_FOLDER ...]
 
-Decision rule, fixed before any reply was seen (2026-12-29). Round 1: v5, tags, sentences,
-plain. Round 2, added before the scores of round 1 were seen: retrieval,
-retrieval_knowledge, and the control label.
+Decision rule, fixed on 2026-12-29 before any score was seen.
+Main candidates: v5, tags, sentences, plain (round 1) and retrieval (round 2).
 1. The score is the mAP of the fused embedding, averaged over the text weights 0.2, 0.3,
    0.4 and 0.5 (so no weight is picked per prompt) and over both datasets.
-2. The best prompt wins if the 95% interval of its lead over the runner-up excludes zero.
-3. If not, caption more training images. If still undecided, take the simpler prompt.
-4. A prompt with more than 1% unusable replies is out.
+2. The best main candidate wins if the 95% interval of its lead over the runner-up
+   excludes zero. If not, both get more training images; if still undecided, the simpler wins.
+3. A prompt with more than 1% unusable replies is out.
+4. If retrieval wins, its clauses are tested one at a time: goal, hierarchy and vocabulary
+   stay only if removing them lowers the score; appearance and knowledge join only if they
+   raise it. Five tests, so 99% intervals. Undecided clauses get more training images; if
+   still undecided, the shorter prompt is used. If another candidate wins, these tests are
+   reported but change nothing.
 5. "label" (a category name only) is a control and cannot be chosen. If the winner does not
    beat it, descriptions add nothing beyond a category name, and the paper must say so.
 6. The best of several prompts looks better than it is. The size of its gain is therefore
    reported from the validation images, which play no part in this choice, and then test.
+Lines marked "short field" are for information only.
 """
 
 import glob
@@ -29,10 +34,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from vlm_cbir.data import data_root, load_items, parse_caption  # noqa: E402
 
 WEIGHTS = (0.2, 0.3, 0.4, 0.5)
+MAIN = ("v5", "tags", "sentences", "plain", "retrieval")
 CLIP = "openai/clip-vit-base-patch32"
 
 
-def to_text(raw, complete):
+def to_text(raw, complete, short=False):
     """Text for CLIP, or None if the reply is unusable."""
     if not complete or not raw.strip():
         return None
@@ -41,6 +47,8 @@ def to_text(raw, complete):
     c = parse_caption(raw)
     if not c["primary"] or not c["extended"]:
         return None
+    if short:
+        return c["primary"]
     joint = " " if c["primary"].endswith(".") else ", "
     return c["primary"] + joint + c["extended"]
 
@@ -60,14 +68,14 @@ def fused_score(v, t, y):
     return out / len(WEIGHTS)
 
 
-def interval(diffs, labels, n=5000):
-    """95% interval of the mean over datasets; whole classes are resampled."""
+def interval(diffs, labels, level=95, n=5000):
+    """Interval of the mean over datasets; whole classes are resampled."""
     rng = np.random.default_rng(0)
     draws = 0
     for d, y in zip(diffs, labels):
         m = np.array([d[y == c].mean() for c in np.unique(y)])
         draws = draws + m[rng.integers(len(m), size=(n, len(m)))].mean(1) / len(diffs)
-    return np.percentile(draws, [2.5, 97.5])
+    return np.percentile(draws, [50 - level / 2, 50 + level / 2])
 
 
 def main(index_file, *folders):
@@ -98,6 +106,8 @@ def main(index_file, *folders):
             for r in map(json.loads, f):
                 i, prompt = r["id"].split("|")
                 texts.setdefault(prompt, {})[i] = to_text(r["raw"], r["complete"])
+                if "{" in r["raw"]:
+                    texts.setdefault(prompt + ", short field", {})[i] = to_text(r["raw"], r["complete"], short=True)
     ids = {d: [i for i, (x, _) in index.items() if x == d] for d in sorted({d for d, _ in index.values()})}
     labels, first = {}, {}
     for d in ids:  # the published captions of the same images, for reference
@@ -126,15 +136,24 @@ def main(index_file, *folders):
             {d: f"fused {100 * score[name][d].mean():.2f} text {100 * average_precision(emb[d], labels[d]).mean():.2f}" for d in ids},
             f"unusable {bad}/{len(index)}, tokens mean {n.mean():.0f} max {n.max()}, cut at 77: {100 * (n > 77).mean():.1f}%",
         )
-    ranked = sorted(score, key=lambda k: -np.mean([score[k][d].mean() for d in ids]))
-    pairs = [(ranked[0], other) for other in ranked[1:]]
-    pairs += [("tags", "v5"), ("sentences", "tags"), ("retrieval", "tags"), ("retrieval_knowledge", "retrieval")]
-    for one, other in pairs:
-        if one not in score or other not in score:
-            continue
-        diff = [score[one][d] - score[other][d] for d in ids]
-        lo, hi = interval(diff, [labels[d] for d in ids])
-        print(f"{one} minus {other}: {100 * np.mean([x.mean() for x in diff]):+.2f} [{100 * lo:+.2f}, {100 * hi:+.2f}]")
+    def compare(one, other, level):
+        if one in score and other in score:
+            diff = [score[one][d] - score[other][d] for d in ids]
+            lo, hi = interval(diff, [labels[d] for d in ids], level)
+            mean = 100 * np.mean([x.mean() for x in diff])
+            print(f"{one} minus {other}: {mean:+.2f}, {level}% interval [{100 * lo:+.2f}, {100 * hi:+.2f}]")
+
+    ranked = sorted((k for k in MAIN if k in score), key=lambda k: -np.mean([score[k][d].mean() for d in ids]))
+    print("main candidates, best first:", ranked)
+    for other in [*ranked[1:], "label", "first captions (Llama 4 Scout, v5)"]:
+        if ranked:
+            compare(ranked[0], other, 95)
+    print("clause tests:")
+    for variant in ("no_goal", "no_hierarchy", "no_vocabulary", "plus_appearance", "plus_knowledge"):
+        compare(f"retrieval_{variant}", "retrieval", 99)
+    print("other planned comparisons:")
+    for one, other in (("tags", "v5"), ("sentences", "tags"), ("v5", "first captions (Llama 4 Scout, v5)")):
+        compare(one, other, 95)
 
 
 if __name__ == "__main__":
