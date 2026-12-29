@@ -37,7 +37,9 @@ for file, r in zip(args.runs, runs):
     b.plot(x, y, color=color, lw=2, label=label)
     top = max(range(len(y)), key=y.__getitem__)
     b.plot(x[top], y[top], "o", ms=8, color=color, mec="white", mew=2)
-    b.annotate(f"{y[top]:.1f}", (x[top], y[top]), (0, 7), textcoords="offset points", ha="center")
+    others = [100 * o["log"][top]["val_map"] for o in runs if o is not r and top < len(o["log"])]
+    crowded = any(0 <= v - y[top] < 4 for v in others)  # another curve just above: label below
+    b.annotate(f"{y[top]:.1f}", (x[top], y[top]), (0, -17 if crowded else 7), textcoords="offset points", ha="center")
 a.set_title("Training loss (scales differ between objectives)", loc="left", fontsize=10)
 b.set_title("Validation mAP, image only (%), best epoch marked", loc="left", fontsize=10)
 for ax in (a, b):
