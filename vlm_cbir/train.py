@@ -11,13 +11,19 @@ Objectives
   shuffled : UniCL with captions permuted within each class
 All objectives share one schedule. The epoch with the best image-only mAP on the
 validation images is kept.
+
+A checkpoint is written after every epoch (every fifth epoch for full fine-tuning, where
+one takes 2.4 GB) and removed when the run ends. If the process stops for any reason, the same
+command continues from the last checkpoint with the same result as without the stop.
 """
 
 import argparse
 import copy
 import json
 import os
+import shutil
 import subprocess
+import sys
 import time
 
 import numpy as np
@@ -39,6 +45,8 @@ from .model import (
 
 OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled")
 RESULT_DIR = "output/results/v2_clean_split"
+CHECKPOINT_DIR = "output/checkpoints"
+LARGE_CHECKPOINT_EVERY = 5  # epochs, for more than 20 M trained parameters
 CAPTIONS = {"both": ("primary", "extended"), "primary": ("primary",), "extended": ("extended",)}
 CONFIG = dict(
     base_model=BASE_MODEL,
@@ -71,8 +79,23 @@ def training_texts(objective, items, split, seed):
     return texts
 
 
-def fit(model, scale, objective, images, items, split, seed, cfg, device):
-    """Train in place and return the per-epoch log."""
+def save_checkpoint(file, state):
+    """Write to a temporary file first, so a crash cannot damage the last good checkpoint."""
+    os.makedirs(os.path.dirname(file), exist_ok=True)
+    tensors = [v for part in (state["model"], state["best_state"]) for v in part.values()]
+    tensors += [v for p in state["opt"]["state"].values() for v in p.values() if torch.is_tensor(v)]
+    if shutil.disk_usage(".").free < sum(v.nbytes for v in tensors) + 1e9:
+        print("WARNING: disk nearly full, checkpoint skipped, training goes on", flush=True)
+        return
+    with open(file + ".tmp", "wb") as f:
+        torch.save(state, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(file + ".tmp", file)
+
+
+def fit(model, scale, objective, images, items, split, seed, cfg, device, checkpoint=None, signature=None):
+    """Train in place and return the per-epoch log and the epochs after which it was resumed."""
     train, val = split["train"], split["val"]
     labels = torch.as_tensor(items.labels, device=device)
     ids, mask = tokenize(training_texts(objective, items, split, seed))
@@ -95,8 +118,26 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device):
     scaler = torch.amp.GradScaler(device, enabled=device == "cuda")
     rng = np.random.default_rng(seed)
     trainable = {n for n, p in model.named_parameters() if p.requires_grad}
-    best, best_state, log = -1.0, None, []
-    for epoch in range(1, cfg["epochs"] + 1):
+    every = LARGE_CHECKPOINT_EVERY if sum(p.numel() for p in params) > 20e6 else 1
+    best, best_state, log, resumed = -1.0, None, [], []
+    if checkpoint and os.path.exists(checkpoint):
+        c = torch.load(checkpoint, map_location="cpu", weights_only=False)
+        if c["signature"] != signature:
+            raise SystemExit(f"{checkpoint} belongs to other settings; move it away to start again")
+        model.load_state_dict(c["model"], strict=False)
+        if proxies is not None:
+            proxies.data.copy_(c["proxies"])
+        opt.load_state_dict(c["opt"])
+        sched.load_state_dict(c["sched"])
+        scaler.load_state_dict(c["scaler"])
+        rng.bit_generator.state = c["numpy_rng"]
+        torch.set_rng_state(c["torch_rng"])
+        if device == "cuda":
+            torch.cuda.set_rng_state(c["cuda_rng"])
+        best, best_state, log = c["best"], c["best_state"], c["log"]
+        resumed = c["resumed"] + [len(log)]
+        print(f"resume after epoch {len(log)}", flush=True)
+    for epoch in range(len(log) + 1, cfg["epochs"] + 1):
         start, total = time.time(), 0.0
         model.train()
         order = rng.permutation(train)
@@ -145,8 +186,53 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device):
                 for k, v in model.state_dict().items()
                 if k in trainable
             }
+        if checkpoint and epoch % every == 0:
+            state = dict(
+                signature=signature,
+                model={k: v for k, v in model.state_dict().items() if k in trainable},
+                proxies=proxies,
+                opt=opt.state_dict(),
+                sched=sched.state_dict(),
+                scaler=scaler.state_dict(),
+                numpy_rng=rng.bit_generator.state,
+                torch_rng=torch.get_rng_state(),
+                cuda_rng=torch.cuda.get_rng_state() if device == "cuda" else None,
+                best=best,
+                best_state=best_state,
+                log=log,
+                resumed=resumed,
+            )
+            save_checkpoint(checkpoint, state)
     model.load_state_dict(best_state, strict=False)
-    return log
+    return log, resumed
+
+
+def only_one_training():
+    """Refuse to start twice: two runs do not fit the GPU. The system frees the lock after any crash."""
+    os.makedirs("output", exist_ok=True)
+    lock = open("output/training.lock", "a+")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("Another training is already running", flush=True)
+        sys.exit(75)
+    return lock
+
+
+def keep_awake():
+    """Windows only: no automatic sleep while this process lives. Changes no setting."""
+    if os.name == "nt":
+        import ctypes
+
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
 
 
 def git_commit():
@@ -182,16 +268,21 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
         cfg["init_scale"],
     )
     n_trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    log = []
+    log, resumed = [], []
+    checkpoint = f"{CHECKPOINT_DIR}/{dataset}/{name}.pt"
     if objective != "zeroshot":
-        log = fit(model, scale, objective, images, items, split, seed, cfg, device)
+        signature = dict(cfg, dataset=dataset, objective=objective, caption=caption, seed=seed, n_train=len(split["train"]))
+        log, resumed = fit(
+            model, scale, objective, images, items, split, seed, cfg, device, checkpoint, signature
+        )
     everything = np.arange(len(items.paths))
     img, txt = extract(model, images, tokenize(items.captions), everything, device)
     summary, per_query = evaluate(img, txt, items.labels, split)
 
     emb = f"output/embeddings/{dataset}"
     os.makedirs(emb, exist_ok=True)
-    np.savez(f"{emb}/{name}.npz", img=img.astype(np.float16), txt=txt.astype(np.float16))
+    if not tag:  # screening runs keep only what the statistics need
+        np.savez(f"{emb}/{name}.npz", img=img.astype(np.float16), txt=txt.astype(np.float16))
     np.savez_compressed(f"{emb}/{name}_per_query.npz", test=split["test"], **per_query)
     if objective != "zeroshot" and cfg["tune"].startswith("lora"):
         model.save_pretrained(f"output/models/v2_clean_split/{dataset}/{name}")
@@ -210,12 +301,16 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
         trainable_parameters=n_trainable if log else 0,
         peak_gpu_gb=round(torch.cuda.max_memory_allocated() / 1e9, 2) if device == "cuda" else None,
         best_epoch=best,
+        resumed_after_epochs=resumed,
         results=summary,
         log=log,
     )
     with open(file + ".tmp", "w", encoding="utf-8", newline="\n") as f:
         json.dump(result, f, indent=1)
     os.replace(file + ".tmp", file)
+    for old in (checkpoint, checkpoint + ".tmp"):
+        if os.path.exists(old):
+            os.remove(old)
     s = summary["full"]
     print({k: (s[k]["map@10"], s[k]["map"], s[k]["text_weight"]) for k in s if "curves" not in k})
     del model
@@ -241,6 +336,8 @@ if __name__ == "__main__":
         cfg[key] = value if isinstance(cfg[key], str) else json.loads(value)
     if a.set and not a.tag:
         p.error("--set needs --tag, so that runs with other settings are not mixed up")
+    lock = only_one_training()
+    keep_awake()
     for s in a.seed:
         for d in a.dataset:
             for o in a.objective:

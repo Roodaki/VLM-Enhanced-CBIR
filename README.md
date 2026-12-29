@@ -39,7 +39,7 @@ python -m vlm_cbir.data Corel-10K GHIM-10K        # image cache (1.5 GB each) an
 python -m vlm_cbir.train --dataset Corel-10K --objective zeroshot
 python -m vlm_cbir.train --dataset Corel-10K GHIM-10K --objective infonce unicl --seed 0 1 2
 python -m vlm_cbir.report > output/results/v2_clean_split/SUMMARY.md
-bash experiments.sh                               # every run, resumable
+bash experiments.sh                               # every run; stop and restart at any time (Windows: start_training.cmd)
 python -m pytest tests -q
 python -m vlm_cbir.captioning                     # only to caption a new dataset
 ```
