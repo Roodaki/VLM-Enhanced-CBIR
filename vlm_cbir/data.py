@@ -21,6 +21,9 @@ CACHE_DIR = "output/cache"
 SPLIT_DIR = "splits"
 SPLIT_SEED = 0
 VAL_FRACTION, TEST_FRACTION = 0.1, 0.2
+# "Corel-10K-unseen" is Corel-10K split by class: 60/20/20% of the classes, none shared.
+UNSEEN = "-unseen"
+UNSEEN_VAL, UNSEEN_TEST = 0.2, 0.2
 
 
 def load_env(path: str = ".env") -> None:
@@ -64,7 +67,7 @@ class Items:
 
 
 def load_items(dataset: str, fields: tuple[str, ...] = ("primary", "extended")) -> Items:
-    with open(f"{CAPTION_DIR}/{dataset}_captions.json", encoding="utf-8") as f:
+    with open(f"{CAPTION_DIR}/{dataset.removesuffix(UNSEEN)}_captions.json", encoding="utf-8") as f:
         raw = json.load(f)
     models = raw["metadata"]["models_evaluated"]
     if len(models) != 1:
@@ -82,6 +85,7 @@ def load_items(dataset: str, fields: tuple[str, ...] = ("primary", "extended")) 
 
 def load_images(dataset: str, paths: list[str]) -> np.ndarray:
     """CLIP-resized uint8 images (N, 3, 224, 224), cached on disk."""
+    dataset = dataset.removesuffix(UNSEEN)
     file = f"{CACHE_DIR}/{dataset}_224.npy"
     if not os.path.exists(file):
         os.makedirs(CACHE_DIR, exist_ok=True)
@@ -140,10 +144,21 @@ def make_split(images: np.ndarray, labels: np.ndarray) -> dict[str, list[int]]:
     return {k: sorted(v) for k, v in split.items()}
 
 
+def make_unseen_split(labels: np.ndarray) -> dict[str, list[int]]:
+    """Whole classes go to train, val or test, so test classes were never trained on."""
+    classes = np.random.default_rng(SPLIT_SEED).permutation(np.unique(labels))
+    n_val, n_test = round(UNSEEN_VAL * len(classes)), round(UNSEEN_TEST * len(classes))
+    sides = dict(test=classes[:n_test], val=classes[n_test : n_test + n_val], train=classes[n_test + n_val :])
+    return {k: np.flatnonzero(np.isin(labels, sides[k])).tolist() for k in ("train", "val", "test")}
+
+
 def load_split(dataset: str, items: Items) -> dict[str, np.ndarray]:
     file = f"{SPLIT_DIR}/{dataset}.json"
     if not os.path.exists(file):
-        split = make_split(load_images(dataset, items.paths), items.labels)
+        if dataset.endswith(UNSEEN):
+            split = make_unseen_split(items.labels)
+        else:
+            split = make_split(load_images(dataset, items.paths), items.labels)
         os.makedirs(SPLIT_DIR, exist_ok=True)
         with open(file, "w", encoding="utf-8", newline="\n") as f:
             json.dump({k: [items.paths[i] for i in v] for k, v in split.items()}, f)

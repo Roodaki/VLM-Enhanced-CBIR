@@ -26,7 +26,13 @@ T train --dataset $BOTH --objective zeroshot --caption both primary extended
 # B. Starting settings, seed 0: do captions, labels or both drive the training gain?
 T train --dataset Corel-10K --objective $MAIN
 
-# C. Choose LoRA or not and all other settings on validation images, for every objective,
+# C. Two-part method: labels teach the image encoder, captions the text encoder. "joint" is
+# the control in which captions also reach the image encoder. Seed 0, known and unseen classes.
+T train --dataset Corel-10K --objective twopart
+T train --dataset Corel-10K-unseen --objective zeroshot classid twopart unicl infonce
+T train --dataset Corel-10K Corel-10K-unseen --objective joint
+
+# D. Choose LoRA or not and all other settings on validation images, for every objective,
 # then train the final models with three seeds on both datasets. Rules: vlm_cbir/tune.py
 T tune
 echo QUEUE_DONE

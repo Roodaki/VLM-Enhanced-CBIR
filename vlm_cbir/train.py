@@ -31,7 +31,7 @@ import torch
 
 from . import data
 from .evaluate import evaluate
-from .losses import infonce_loss, proxy_loss, unicl_loss
+from .losses import infonce_loss, proxy_loss, two_part_loss, unicl_loss
 from .metrics import retrieve
 from .model import (
     BASE_MODEL,
@@ -43,7 +43,7 @@ from .model import (
     tokenize,
 )
 
-OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled")
+OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint")
 RESULT_DIR = "output/results/v2_clean_split"
 CHECKPOINT_DIR = "output/checkpoints"
 LARGE_CHECKPOINT_EVERY = 5  # epochs, for more than 20 M trained parameters
@@ -100,6 +100,9 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
     train, val = split["train"], split["val"]
     labels = torch.as_tensor(items.labels, device=device)
     ids, mask = tokenize(training_texts(objective, items, split, seed))
+    two_texts = objective in ("twopart", "joint")
+    if two_texts:
+        class_ids, class_mask = tokenize(training_texts("classid", items, split, seed))
     params = [p for p in model.parameters() if p.requires_grad]
     proxies = None
     if objective == "proxy":
@@ -153,8 +156,12 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
                 img = embed_images(model, images[idx], device, cfg["augment"])
                 if proxies is None:
                     txt = embed_texts(model, ids[t], mask[t], device)
+                if two_texts:
+                    class_txt = embed_texts(model, class_ids[t], class_mask[t], device)
             if proxies is not None:
                 loss = proxy_loss(img, proxies, y, scale)
+            elif two_texts:
+                loss = two_part_loss(img, class_txt, txt, y, scale, detach=objective == "twopart")
             elif objective == "infonce":
                 loss = infonce_loss(img, txt, scale)
             else:

@@ -76,6 +76,8 @@ def pairs(names):
         for t in ("", "_tuned"):
             for other in ("infonce", "proxy", "classid", "shuffled"):
                 out.append(((f"unicl{t}", v), (other + t, v)))
+            for other in ("classid", "unicl", "joint"):
+                out.append(((f"twopart{t}", v), (other + t, v)))
             for base in ("zeroshot", "unicl", "infonce"):
                 for field in ("primary", "extended"):
                     out.append(((base + t, v), (f"{base}_{field}{t}", v)))
@@ -84,7 +86,7 @@ def pairs(names):
 
 def main():
     print("# Results on the clean split\n\nValues are percentages. See the README for the protocol.")
-    for dataset in ("Corel-10K", "GHIM-10K"):
+    for dataset in ("Corel-10K", "Corel-10K-unseen", "GHIM-10K"):
         runs, labels = load(dataset), data.load_items(dataset).labels
         for proto, metric in (("test", "map"), ("full", "map"), ("full", "map@10")):
             print(f"\n## {dataset}, gallery `{proto}`, {metric}\n\n| Run | Seeds | " + " | ".join(VARIANTS) + " |")

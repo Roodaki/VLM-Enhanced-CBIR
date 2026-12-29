@@ -17,6 +17,17 @@ def unicl_loss(img, txt, labels, logit_scale):
     return (F.cross_entropy(logits, target) + F.cross_entropy(logits.T, target)) / 2
 
 
+def two_part_loss(img, class_txt, caption_txt, labels, logit_scale, detach=True):
+    """Labels teach the image encoder, captions teach the text encoder.
+
+    The image encoder is pulled to one fixed text per class. Captions are aligned to the image
+    embeddings, which are treated as constants, so caption wording cannot disturb them.
+    detach=False is the control in which captions also train the image encoder.
+    """
+    target = img.detach() if detach else img
+    return unicl_loss(img, class_txt, labels, logit_scale) + unicl_loss(target, caption_txt, labels, logit_scale)
+
+
 def infonce_loss(img, txt, logit_scale):
     """Symmetric CLIP loss: only the matching caption is a positive."""
     return unicl_loss(img, txt, torch.arange(len(img), device=img.device), logit_scale)
