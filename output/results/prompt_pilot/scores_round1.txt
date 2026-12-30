@@ -1,0 +1,19 @@
+image only: {'Corel-10K': np.float64(67.92), 'GHIM-10K': np.float64(86.09)}
+plain: score 80.49 {'Corel-10K': 'fused 72.09 text 55.84', 'GHIM-10K': 'fused 88.90 text 71.41'} unusable 0/800, tokens mean 30 max 58, cut at 77: 0.0%
+sentences: score 82.11 {'Corel-10K': 'fused 74.09 text 60.73', 'GHIM-10K': 'fused 90.13 text 78.51'} unusable 0/800, tokens mean 42 max 73, cut at 77: 0.0%
+sentences, short field: score 81.34 {'Corel-10K': 'fused 72.91 text 56.09', 'GHIM-10K': 'fused 89.77 text 75.73'} unusable 0/800, tokens mean 13 max 25, cut at 77: 0.0%
+tags: score 81.62 {'Corel-10K': 'fused 73.54 text 58.91', 'GHIM-10K': 'fused 89.70 text 79.94'} unusable 0/800, tokens mean 37 max 58, cut at 77: 0.0%
+tags, short field: score 81.06 {'Corel-10K': 'fused 72.01 text 52.50', 'GHIM-10K': 'fused 90.11 text 77.71'} unusable 0/800, tokens mean 8 max 18, cut at 77: 0.0%
+v5: score 81.45 {'Corel-10K': 'fused 73.41 text 60.82', 'GHIM-10K': 'fused 89.49 text 78.29'} unusable 0/800, tokens mean 46 max 86, cut at 77: 0.1%
+v5, short field: score 81.44 {'Corel-10K': 'fused 73.73 text 56.36', 'GHIM-10K': 'fused 89.15 text 74.14'} unusable 0/800, tokens mean 10 max 28, cut at 77: 0.0%
+first captions (Llama 4 Scout, v5): score 81.73 {'Corel-10K': 'fused 73.20 text 57.27', 'GHIM-10K': 'fused 90.25 text 81.90'} unusable 0/800, tokens mean 38 max 69, cut at 77: 0.0%
+main candidates, best first: ['sentences', 'tags', 'v5', 'plain']
+sentences minus tags: +0.49, 95% interval [+0.01, +1.01]
+sentences minus v5: +0.66, 95% interval [-0.09, +1.46]
+sentences minus plain: +1.62, 95% interval [+0.93, +2.34]
+sentences minus first captions (Llama 4 Scout, v5): +0.38, 95% interval [-0.52, +1.28]
+clause tests:
+other planned comparisons:
+tags minus v5: +0.17, 95% interval [-0.56, +0.90]
+sentences minus tags: +0.49, 95% interval [+0.01, +1.01]
+v5 minus first captions (Llama 4 Scout, v5): -0.28, 95% interval [-1.15, +0.51]
