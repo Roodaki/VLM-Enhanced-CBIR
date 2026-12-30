@@ -16,8 +16,16 @@ TUNING = ("lora", "lora_vision", "projection", "full")
 PROJECTIONS = ["visual_projection", "text_projection"]
 
 
-def build_model(device, tune="lora", rank=8, dropout=0.1, mlp=False, init_scale=INIT_LOGIT_SCALE):
+def build_model(device, tune="lora", rank=8, dropout=0.1, mlp=False, init_scale=INIT_LOGIT_SCALE, image_model=None):
     """CLIP with the requested trainable part. Returns (model, logit_scale)."""
+    if image_model == "convnext":
+        if tune != "lora" or mlp:
+            raise ValueError("ConvNeXt runs support tune=lora without lora_mlp only")
+        from .convnext import build
+
+        return build(device, BASE_MODEL, rank, dropout, init_scale)
+    if image_model is not None:
+        raise ValueError(image_model)
     model = CLIPModel.from_pretrained(BASE_MODEL)
     if tune in ("lora", "lora_vision"):
         targets = ["q_proj", "k_proj", "v_proj", "out_proj"] + (["fc1", "fc2"] if mlp else [])
@@ -73,8 +81,9 @@ def embed_images(model, uint8_batch, device, train_aug=False):
     x = torch.from_numpy(np.ascontiguousarray(uint8_batch)).to(device).float() / 255
     if train_aug:
         x = augment(x)
-    mean = torch.tensor(MEAN, device=device).view(1, 3, 1, 1)
-    std = torch.tensor(STD, device=device).view(1, 3, 1, 1)
+    # every image model has its own normalisation; CLIP's is the default
+    mean = torch.tensor(getattr(model, "mean", MEAN), device=device).view(1, 3, 1, 1)
+    std = torch.tensor(getattr(model, "std", STD), device=device).view(1, 3, 1, 1)
     return _embeds(model.get_image_features(pixel_values=(x - mean) / std))
 
 

@@ -65,6 +65,8 @@ CONFIG = dict(
     augment=False,
     init_scale=INIT_LOGIT_SCALE,
     proxy_lr=None,  # learning rate of the class vectors in "proxy"; None: same as lr
+    image_model=None,  # None: CLIP's own image encoder; "convnext": see convnext.py
+    new_lr=None,  # learning rate of the new caption layer of "convnext"; None: same as lr
 )
 
 
@@ -122,6 +124,12 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
         proxies = torch.nn.Parameter(torch.randn(n, 512, device=device))
         params.append(proxies)
     groups = [dict(params=params, lr=cfg["lr"])]
+    if cfg["new_lr"]:
+        new = [p for n, p in model.named_parameters() if "to_image" in n and p.requires_grad]
+        old = [p for p in params if all(p is not q for q in new)]
+        if not new or proxies is not None:
+            raise ValueError("new_lr needs a model with a new caption layer")
+        groups = [dict(params=old, lr=cfg["lr"]), dict(params=new, lr=cfg["new_lr"])]
     if proxies is not None and cfg["proxy_lr"]:
         groups = [dict(params=params[:-1], lr=cfg["lr"]), dict(params=[proxies], lr=cfg["proxy_lr"])]
     opt = torch.optim.AdamW(groups, weight_decay=cfg["weight_decay"])
@@ -295,6 +303,7 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
         cfg["lora_dropout"],
         cfg["lora_mlp"],
         cfg["init_scale"],
+        cfg["image_model"],
     )
     n_trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     log, resumed = [], []
@@ -314,12 +323,16 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
 
     emb = f"output/embeddings/{dataset}"
     os.makedirs(emb, exist_ok=True)
-    screening = tag not in ("", "tuned")  # these keep only what the statistics need
+    screening = tag not in ("", "tuned", "convnext")  # these keep only what the statistics need
     if not screening:
         np.savez(f"{emb}/{name}.npz", img=img.astype(np.float16), txt=txt.astype(np.float16))
     np.savez_compressed(f"{emb}/{name}_per_query.npz", test=split["test"], **per_query)
     if objective != "zeroshot" and not screening and cfg["tune"].startswith("lora"):
-        model.save_pretrained(f"output/models/v2_clean_split/{dataset}/{name}")
+        folder = f"output/models/v2_clean_split/{dataset}/{name}"
+        model.save_pretrained(folder)
+        if cfg["image_model"]:  # the adapter files leave out the new caption layer
+            trained = {k for k, p in model.named_parameters() if p.requires_grad}
+            torch.save({k: v.cpu() for k, v in model.state_dict().items() if k in trained}, f"{folder}/trained.pt")
     os.makedirs(os.path.dirname(file), exist_ok=True)
     best = max(log, key=lambda e: e["val_map"])["epoch"] if log else None
     result = dict(
@@ -368,7 +381,7 @@ if __name__ == "__main__":
         key, value = item.split("=", 1)
         if key not in cfg:
             p.error(f"unknown setting {key}")
-        cfg[key] = value if isinstance(cfg[key], str) else json.loads(value)
+        cfg[key] = value if isinstance(cfg[key], str) or key == "image_model" else json.loads(value)
     if a.set and not a.tag:
         p.error("--set needs --tag, so that runs with other settings are not mixed up")
     lock = only_one_training()

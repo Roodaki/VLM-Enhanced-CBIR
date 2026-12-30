@@ -30,7 +30,15 @@ T train --dataset Corel-10K --objective $MAIN
 # the control in which captions also reach the image encoder. "twostage" trains the text
 # encoder after the class-id image encoder is finished and fixed. Seed 0, known and unseen classes.
 T train --dataset Corel-10K --objective twopart twostage
-T train --dataset Corel-10K-unseen --objective zeroshot classid twostage twopart unicl infonce
+T train --dataset Corel-10K-unseen --objective zeroshot classid twostage twopart unicl
+
+# C2. The same method with ConvNeXt as the image encoder (vlm_cbir/convnext.py).
+CONVNEXT="--tag convnext --set image_model=convnext new_lr=0.001"
+T train --dataset Corel-10K --objective classid twostage joint $CONVNEXT
+T train --dataset Corel-10K-unseen --objective classid twostage joint $CONVNEXT
+
+# C3. The remaining CLIP controls.
+T train --dataset Corel-10K-unseen --objective infonce
 T train --dataset Corel-10K Corel-10K-unseen --objective joint
 
 # D. On hold since 2026-12-30: "T tune" (vlm_cbir/tune.py). A frozen ConvNeXt beats untrained CLIP
