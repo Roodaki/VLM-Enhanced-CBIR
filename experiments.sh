@@ -39,8 +39,8 @@ T train --dataset Corel-10K --objective classid twostage $CONVNEXT
 # C3. SigLIP 2, the main multimodal model (vlm_cbir/siglip.py).
 SIGLIP2="--tag siglip2 --set base_model=google/siglip2-base-patch16-224"
 T train --dataset Corel-10K GHIM-10K Corel-10K-unseen --objective zeroshot $SIGLIP2
-T train --dataset Corel-10K --objective classid twostage joint $SIGLIP2
-T train --dataset Corel-10K-unseen --objective classid twostage joint $SIGLIP2
+T train --dataset Corel-10K GHIM-10K --objective classid twostage joint $SIGLIP2  # main setting
+T train --dataset Corel-10K-unseen --objective classid twostage joint $SIGLIP2  # secondary: new classes
 
 # C4. The remaining ConvNeXt runs and CLIP controls.
 T train --dataset Corel-10K-unseen --objective classid twostage $CONVNEXT
