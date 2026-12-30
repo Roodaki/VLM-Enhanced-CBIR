@@ -14,6 +14,15 @@ fourway_siglip2_qwen, similarities added, against its own photos only: 88.7 agai
 fourway_siglip2_qwen, vectors added, against its own photos only: 88.8 against 88.2, +0.57 [+0.16, +1.00], weights [0.8, 0.2]
 RULE, fourway_siglip2_qwen improves the photo side: MET
 
-fourwayid_siglip2_qwen: not finished
+fourwayid_siglip2_qwen, photos only, against labels only: 88.0 against 85.0, +3.02 [+1.56, +4.54], weights [1.0]
+fourwayid_siglip2_qwen, captions only, against two-stage: 50.0 against 73.6, -23.59 [-26.99, -20.28], weights [1.0]
+fourwayid_siglip2_qwen, similarities added, against two-stage: 88.3 against 86.8, +1.51 [+0.15, +2.87], weights [0.9, 0.1]
+fourwayid_siglip2_qwen, vectors added, against two-stage: 88.6 against 87.0, +1.62 [+0.32, +2.96], weights [0.7, 0.3]
+fourwayid_siglip2_qwen, similarities added, against its own photos only: 88.3 against 88.0, +0.30 [+0.08, +0.54], weights [0.9, 0.1]
+fourwayid_siglip2_qwen, vectors added, against its own photos only: 88.6 against 88.0, +0.59 [+0.16, +1.08], weights [0.7, 0.3]
+RULE, fourwayid_siglip2_qwen improves the photo side: MET
+
 photoonly_siglip2_qwen: not finished
 joint_siglip2_qwen: not finished
+captions against class texts in the same loss, photos only: 88.2 against 88.0, +0.21 [-0.81, +1.26], weights [1.0]
+RULE, captions in training improve the photo side: not met
