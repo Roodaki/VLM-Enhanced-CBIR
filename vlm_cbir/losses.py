@@ -28,6 +28,26 @@ def two_part_loss(img, class_txt, caption_txt, labels, logit_scale, detach=True)
     return unicl_loss(img, class_txt, labels, logit_scale) + unicl_loss(target, caption_txt, labels, logit_scale)
 
 
+def same_side_loss(x, labels, logit_scale):
+    """Photos with photos, or texts with texts: same-class items are positives, never the item itself.
+
+    Supervised contrastive loss (Khosla et al., 2020). Items without a partner in the batch are skipped.
+    """
+    itself = torch.eye(len(x), dtype=torch.bool, device=x.device)
+    logits = logit_scale.exp().clamp(max=MAX_SCALE) * (x.float() @ x.float().T)
+    log_p = F.log_softmax(logits.masked_fill(itself, -1e4), dim=1)
+    positive = ((labels[:, None] == labels[None, :]) & ~itself).float()
+    count = positive.sum(1)
+    per_item = -(positive * log_p).sum(1) / count.clamp(min=1)
+    return per_item.sum() / (count > 0).sum().clamp(min=1)
+
+
+def four_way_loss(img, txt, labels, logit_scale):
+    """Mean of photo-to-text, text-to-photo, photo-to-photo and text-to-text, all with class labels."""
+    across = 2 * unicl_loss(img, txt, labels, logit_scale)
+    return (across + same_side_loss(img, labels, logit_scale) + same_side_loss(txt, labels, logit_scale)) / 4
+
+
 def infonce_loss(img, txt, logit_scale):
     """Symmetric CLIP loss: only the matching caption is a positive."""
     return unicl_loss(img, txt, torch.arange(len(img), device=img.device), logit_scale)

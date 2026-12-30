@@ -9,6 +9,7 @@ Objectives
   proxy    : class labels, no text (learnable class proxies)
   classid  : UniCL with the uninformative text "class 17" instead of captions
   shuffled : UniCL with captions permuted within each class
+  fourway  : UniCL plus direct photo-photo and caption-caption terms
 All objectives share one schedule. The epoch with the best image-only mAP on the
 validation images is kept.
 
@@ -31,7 +32,7 @@ import torch
 
 from . import data
 from .evaluate import evaluate
-from .losses import infonce_loss, proxy_loss, two_part_loss, unicl_loss
+from .losses import four_way_loss, infonce_loss, proxy_loss, two_part_loss, unicl_loss
 from .metrics import retrieve
 from .model import (
     BASE_MODEL,
@@ -44,7 +45,7 @@ from .model import (
     tokenize,
 )
 
-OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint", "twostage")
+OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint", "twostage", "fourway")
 RESULT_DIR = "output/results/v2_clean_split"
 CHECKPOINT_DIR = "output/checkpoints"
 LARGE_CHECKPOINT_EVERY = 5  # epochs, for more than 20 M trained parameters
@@ -187,6 +188,8 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
                 loss = two_part_loss(img, class_txt, txt, y, scale, detach=objective == "twopart")
             elif objective == "infonce":
                 loss = infonce_loss(img, txt, scale)
+            elif objective == "fourway":
+                loss = four_way_loss(img, txt, y, scale)
             else:
                 loss = unicl_loss(img, txt, y, scale)
             if not torch.isfinite(loss):
