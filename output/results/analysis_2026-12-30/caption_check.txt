@@ -1,0 +1,7 @@
+captions only, new against old: 73.6 against 69.6, +3.96 [+1.49, +6.55], weights []
+old captions, similarities added, against photos only: 86.3 against 85.0, +1.32 [+0.45, +2.17], weights [0.7, 0.3]
+old captions, vectors added, against photos only: 86.6 against 85.0, +1.61 [+0.75, +2.47], weights [0.7, 0.3]
+new captions, similarities added, against photos only: 86.8 against 85.0, +1.81 [+0.89, +2.78], weights [0.7, 0.3]
+new captions, vectors added, against photos only: 87.0 against 85.0, +2.00 [+1.07, +2.93], weights [0.7, 0.3]
+DECIDES: similarities added, new against old: 86.8 against 86.3, +0.49 [-0.29, +1.33], weights [0.7, 0.3]
+vectors added, new against old: 87.0 against 86.6, +0.39 [-0.34, +1.20], weights [0.7, 0.3]

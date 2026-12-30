@@ -44,12 +44,17 @@ T train --dataset Corel-10K --objective classid twostage joint $SIGLIP2  # main 
 T train --dataset Corel-10K --objective twostage --captions qwen $SIGLIP2
 # The main idea of the project: captions and labels train both sides together. "unicl" compares
 # photos with texts; "fourway" adds photos with photos and texts with texts.
-T train --dataset Corel-10K --objective unicl fourway $SIGLIP2
-T train --dataset Corel-10K-unseen --objective classid twostage joint $SIGLIP2  # secondary: new classes
+# From here on with the new captions, kept after the check above; "joint" is repeated with them.
+T train --dataset Corel-10K --objective unicl fourway joint --captions qwen $SIGLIP2
+T train --dataset Corel-10K --objective twostage --captions qwen $CONVNEXT
+T train --dataset Corel-10K --objective twostage --captions qwen
+T train --dataset Corel-10K-unseen --objective classid $SIGLIP2  # secondary: new classes
+T train --dataset Corel-10K-unseen --objective twostage joint --captions qwen $SIGLIP2
 
 # C4. The remaining ConvNeXt runs and CLIP controls.
-T train --dataset Corel-10K-unseen --objective classid twostage $CONVNEXT
-T train --dataset Corel-10K Corel-10K-unseen --objective joint $CONVNEXT
+T train --dataset Corel-10K-unseen --objective classid $CONVNEXT
+T train --dataset Corel-10K-unseen --objective twostage --captions qwen $CONVNEXT
+T train --dataset Corel-10K Corel-10K-unseen --objective joint --captions qwen $CONVNEXT
 T train --dataset Corel-10K-unseen --objective infonce
 T train --dataset Corel-10K Corel-10K-unseen --objective joint
 
