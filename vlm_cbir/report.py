@@ -37,9 +37,20 @@ def load(dataset):
 def bootstrap(diff, labels, n=5000, seed=0):
     """95% interval of the mean of `diff`, resampling classes then queries."""
     rng = np.random.default_rng(seed)
-    groups = np.stack([diff[labels == c] for c in np.unique(labels)])  # equal class sizes
-    c, m = groups.shape
+    parts = [diff[labels == c] for c in np.unique(labels)]
+    sizes = np.array([len(p) for p in parts])
     means = np.empty(n)
+    if len(set(sizes)) > 1:  # Caltech-256
+        c, m = len(parts), sizes.max()
+        padded = np.stack([np.pad(p, (0, m - len(p))) for p in parts])
+        for i in range(n):
+            k = rng.integers(0, c, c)
+            pick = (rng.random((c, m)) * sizes[k, None]).astype(int)
+            used = np.arange(m) < sizes[k, None]
+            means[i] = np.take_along_axis(padded[k], pick, 1)[used].mean()
+        return np.percentile(means, [2.5, 97.5])
+    groups = np.stack(parts)
+    c, m = groups.shape
     for i in range(n):
         g = groups[rng.integers(0, c, c)]
         means[i] = np.take_along_axis(g, rng.integers(0, m, (c, m)), 1).mean()

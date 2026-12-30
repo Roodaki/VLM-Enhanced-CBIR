@@ -24,7 +24,7 @@ def fuse(img, txt, w, mode="sum"):
     raise ValueError(mode)
 
 
-def retrieve(features, labels, queries, gallery, ks=KS, device=None, chunk=500, query_features=None):
+def retrieve(features, labels, queries, gallery, ks=KS, device=None, chunk=None, query_features=None):
     """Rank `gallery` for each query, never returning the query itself.
 
     Returns per-query arrays: p@k, r@k, map@k (normalised by min(k, relevant))
@@ -40,6 +40,7 @@ def retrieve(features, labels, queries, gallery, ks=KS, device=None, chunk=500, 
     q = torch.from_numpy(np.asarray(queries)).to(device)
     g = torch.from_numpy(np.asarray(gallery)).to(device)
     out = {}
+    chunk = chunk or max(1, 5_000_000 // len(g))  # the same memory for every gallery size
     for part in q.split(chunk):
         self_match = part[:, None] == g[None, :]
         sim = (qfeats[part] @ feats[g].T).masked_fill(self_match, float("-inf"))

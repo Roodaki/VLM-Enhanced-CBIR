@@ -20,6 +20,8 @@ CAPTION_DIR = "output/captions"
 CACHE_DIR = "output/cache"
 SPLIT_DIR = "splits"
 SPLIT_SEED = 0
+# Name on the command line -> end of the caption file name. "" are the captions of the first draft.
+CAPTION_SETS = {"": "", "qwen": "_qwen3-vl-8b_sentences"}
 VAL_FRACTION, TEST_FRACTION = 0.1, 0.2
 # "Corel-10K-unseen" is Corel-10K split by class: 60/20/20% of the classes, none shared.
 UNSEEN = "-unseen"
@@ -66,9 +68,32 @@ class Items:
     captions: list[str]
 
 
-def load_items(dataset: str, fields: tuple[str, ...] = ("primary", "extended")) -> Items:
-    with open(f"{CAPTION_DIR}/{dataset.removesuffix(UNSEEN)}_captions.json", encoding="utf-8") as f:
+def join_fields(parts: list[str]) -> str:
+    """Sentences are joined with a space and tags with a comma, as when the prompts were compared."""
+    text = parts[0]
+    for p in parts[1:]:
+        text += (" " if text.endswith(".") else ", ") + p
+    return text
+
+
+def load_items(dataset: str, fields: tuple[str, ...] = ("primary", "extended"), captions: str = "") -> Items:
+    """Items in the order of the first caption file, whichever captions are asked for: image cache
+    and embeddings are stored by position, so another order would pair images with wrong captions.
+    """
+    base = f"{CAPTION_DIR}/{dataset.removesuffix(UNSEEN)}_captions"
+    first = f"{base}.json"
+    if not os.path.exists(first):  # Caltech-256 was only captioned with the new prompt
+        captions, first = "qwen", f"{base}{CAPTION_SETS['qwen']}.json"
+    with open(first, encoding="utf-8") as f:
         raw = json.load(f)
+    file = f"{base}{CAPTION_SETS[captions]}.json"
+    if file != first:
+        order = list(raw["images"])
+        with open(file, encoding="utf-8") as f:
+            raw = json.load(f)
+        if set(order) != set(raw["images"]):
+            raise ValueError(f"{file} and {first} do not describe the same images")
+        raw["images"] = {p: raw["images"][p] for p in order}
     models = raw["metadata"]["models_evaluated"]
     if len(models) != 1:
         raise ValueError(f"Expected one captioning model, got {models}")
@@ -79,7 +104,7 @@ def load_items(dataset: str, fields: tuple[str, ...] = ("primary", "extended")) 
     return Items(
         paths,
         np.array([index[c] for c in names]),
-        [", ".join(c[k] for k in fields) for c in caps],
+        [join_fields([c[k] for k in fields]) for c in caps],
     )
 
 
@@ -121,13 +146,18 @@ def resize_crop(image: Image.Image, size: int = 224) -> np.ndarray:
 
 
 def make_split(images: np.ndarray, labels: np.ndarray) -> dict[str, list[int]]:
-    """Per-class 70/10/20 split. Identical images always share one side."""
+    """Per-class 70/10/20 split. Identical images always share one side.
+
+    Images that appear in two classes go to train: as queries their label would be ambiguous.
+    """
     groups = collections.defaultdict(list)
     for i in range(len(labels)):
         groups[(labels[i], hashlib.md5(images[i].tobytes()).hexdigest())].append(i)
     by_class = collections.defaultdict(list)
     for (label, _), members in groups.items():
         by_class[label].append(members)
+    times = collections.Counter(h for _, h in groups)
+    ambiguous = {i for (_, h), members in groups.items() if times[h] > 1 for i in members}
 
     rng = random.Random(SPLIT_SEED)
     split = {"train": [], "val": [], "test": []}
@@ -139,6 +169,8 @@ def make_split(images: np.ndarray, labels: np.ndarray) -> dict[str, list[int]]:
         got = collections.Counter()
         for g in members:
             side = next((s for s in want if got[s] + len(g) <= want[s]), "train")
+            if g[0] in ambiguous:
+                side = "train"
             got[side] += len(g)
             split[side].extend(g)
     return {k: sorted(v) for k, v in split.items()}

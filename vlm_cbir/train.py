@@ -281,8 +281,8 @@ def git_commit():
 COMMIT = git_commit()  # of the code this process loaded
 
 
-def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False, caption="both", tag=""):
-    parts = [objective] + ([caption] if caption != "both" else []) + ([tag] if tag else [])
+def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False, caption="both", tag="", captions=""):
+    parts = [objective] + ([caption] if caption != "both" else []) + ([tag] if tag else []) + ([captions] if captions else [])
     name = "_".join(parts) + f"_seed{seed}"
     file = f"{result_dir}/{dataset}/{name}.json"
     if os.path.exists(file) and not force:
@@ -290,7 +290,7 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
         return file
     print("run", dataset, name, flush=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    items = data.load_items(dataset, CAPTIONS[caption])
+    items = data.load_items(dataset, CAPTIONS[caption], captions)
     split = data.load_split(dataset, items)
     images = data.load_images(dataset, items.paths)
     torch.manual_seed(seed)
@@ -313,6 +313,8 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
     if objective != "zeroshot":
         used = {k: v for k, v in cfg.items() if v is not None}
         signature = dict(used, dataset=dataset, objective=objective, caption=caption, seed=seed, n_train=len(split["train"]))
+        if captions:
+            signature["captions"] = captions
         log, resumed = fit(
             model, scale, objective, images, items, split, seed, cfg, device, checkpoint, signature, fixed
         )
@@ -340,6 +342,7 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
         dataset=dataset,
         objective=objective,
         caption=caption,
+        captions=captions,
         seed=seed,
         commit=COMMIT,
         finished=time.strftime("%Y-%m-%d %H:%M"),
@@ -372,6 +375,7 @@ if __name__ == "__main__":
     p.add_argument("--objective", nargs="+", choices=OBJECTIVES, required=True)
     p.add_argument("--seed", nargs="+", type=int, default=[0])
     p.add_argument("--caption", nargs="+", choices=CAPTIONS, default=["both"])
+    p.add_argument("--captions", choices=data.CAPTION_SETS, default="", help="caption file; the class-id run that twostage starts from is the same for all")
     p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="override CONFIG; needs --tag")
     p.add_argument("--tag", default="", help="added to the run name")
     p.add_argument("--result-dir", default=RESULT_DIR)
@@ -393,4 +397,4 @@ if __name__ == "__main__":
                 if o == "zeroshot" and s != a.seed[0]:
                     continue  # deterministic
                 for c in a.caption:
-                    run(d, o, s, cfg, a.result_dir, a.force, c, a.tag)
+                    run(d, o, s, cfg, a.result_dir, a.force, c, a.tag, a.captions)
