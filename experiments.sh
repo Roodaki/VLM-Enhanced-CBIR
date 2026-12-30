@@ -56,6 +56,7 @@ T train --dataset Corel-10K --objective twostage --captions qwen
 T train --dataset Caltech-256 --objective zeroshot classid twostage fourway fourwayid $SIGLIP2
 # Few labels: only 8, 4, 16 or 0 training photos per class keep their label, but every photo has a
 # caption. "fourway" trains with all captions, its control "fourwayid" with the labelled photos only.
+T train --dataset Corel-10K --objective zeroshot --captions qwen $SIGLIP2
 T train --dataset Corel-10K --objective fourway fourwayid --shots 8 4 16 --captions qwen $SIGLIP2
 T train --dataset Corel-10K --objective fourway --shots 0 --captions qwen $SIGLIP2
 T train --dataset Caltech-256 --objective classid twostage $CONVNEXT
