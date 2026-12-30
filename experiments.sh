@@ -48,6 +48,10 @@ T train --dataset Corel-10K --objective twostage --captions qwen $SIGLIP2
 T train --dataset Corel-10K --objective unicl fourway joint --captions qwen $SIGLIP2
 T train --dataset Corel-10K --objective twostage --captions qwen $CONVNEXT
 T train --dataset Corel-10K --objective twostage --captions qwen
+# Caltech-256, the large dataset: labels only, then captions, for the main model and its photo-only
+# rival. It has only the new captions. Joint training follows once Corel-10K shows which kind.
+T train --dataset Caltech-256 --objective zeroshot classid twostage $SIGLIP2
+T train --dataset Caltech-256 --objective classid twostage $CONVNEXT
 T train --dataset Corel-10K-unseen --objective classid $SIGLIP2  # secondary: new classes
 T train --dataset Corel-10K-unseen --objective twostage joint --captions qwen $SIGLIP2
 
