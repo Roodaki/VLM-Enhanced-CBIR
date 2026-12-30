@@ -6,6 +6,8 @@ import torch.nn.functional as F
 from peft import LoraConfig, get_peft_model
 from transformers import CLIPModel, CLIPTokenizerFast
 
+from . import siglip
+
 BASE_MODEL = "openai/clip-vit-base-patch32"
 MEAN = (0.48145466, 0.4578275, 0.40821073)
 STD = (0.26862954, 0.26130258, 0.27577711)
@@ -16,8 +18,23 @@ TUNING = ("lora", "lora_vision", "projection", "full")
 PROJECTIONS = ["visual_projection", "text_projection"]
 
 
-def build_model(device, tune="lora", rank=8, dropout=0.1, mlp=False, init_scale=INIT_LOGIT_SCALE, image_model=None):
-    """CLIP with the requested trainable part. Returns (model, logit_scale)."""
+def build_model(
+    device,
+    tune="lora",
+    rank=8,
+    dropout=0.1,
+    mlp=False,
+    init_scale=INIT_LOGIT_SCALE,
+    image_model=None,
+    base_model=BASE_MODEL,
+):
+    """The base model with the requested trainable part. Returns (model, logit_scale)."""
+    if base_model == siglip.NAME:
+        if tune != "lora" or mlp or image_model:
+            raise ValueError("SigLIP 2 runs support tune=lora without lora_mlp and image_model only")
+        return siglip.build(device, rank, dropout, init_scale)
+    if base_model != BASE_MODEL:
+        raise ValueError(base_model)
     if image_model == "convnext":
         if tune != "lora" or mlp:
             raise ValueError("ConvNeXt runs support tune=lora without lora_mlp only")
@@ -64,7 +81,9 @@ def augment(x):
     return F.grid_sample(x, F.affine_grid(theta, x.shape, align_corners=False), align_corners=False)
 
 
-def tokenize(captions):
+def tokenize(captions, base_model=BASE_MODEL):
+    if base_model == siglip.NAME:
+        return siglip.tokenize(captions)
     tok = CLIPTokenizerFast.from_pretrained(BASE_MODEL)
     out = tok(
         captions, padding="max_length", truncation=True, max_length=77, return_tensors="pt"

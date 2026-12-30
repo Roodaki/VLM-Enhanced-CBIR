@@ -50,7 +50,7 @@ CHECKPOINT_DIR = "output/checkpoints"
 LARGE_CHECKPOINT_EVERY = 5  # epochs, for more than 20 M trained parameters
 CAPTIONS = {"both": ("primary", "extended"), "primary": ("primary",), "extended": ("extended",)}
 CONFIG = dict(
-    base_model=BASE_MODEL,
+    base_model=BASE_MODEL,  # or siglip.NAME
     epochs=30,
     batch_size=64,  # contrastive negatives come from these 64 pairs only
     grad_accum=4,
@@ -113,10 +113,10 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
     """
     train, val = split["train"], split["val"]
     labels = torch.as_tensor(items.labels, device=device)
-    ids, mask = tokenize(training_texts(objective, items, split, seed))
+    ids, mask = tokenize(training_texts(objective, items, split, seed), cfg["base_model"])
     two_texts = objective in ("twopart", "joint")
     if two_texts:
-        class_ids, class_mask = tokenize(training_texts("classid", items, split, seed))
+        class_ids, class_mask = tokenize(training_texts("classid", items, split, seed), cfg["base_model"])
     params = [p for p in model.parameters() if p.requires_grad]
     proxies = None
     if objective == "proxy":
@@ -304,6 +304,7 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
         cfg["lora_mlp"],
         cfg["init_scale"],
         cfg["image_model"],
+        cfg["base_model"],
     )
     n_trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     log, resumed = [], []
@@ -316,14 +317,14 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
             model, scale, objective, images, items, split, seed, cfg, device, checkpoint, signature, fixed
         )
     everything = np.arange(len(items.paths))
-    img, txt = extract(model, images, tokenize(items.captions), everything, device)
+    img, txt = extract(model, images, tokenize(items.captions, cfg["base_model"]), everything, device)
     if fixed is not None:
         img = fixed
     summary, per_query = evaluate(img, txt, items.labels, split)
 
     emb = f"output/embeddings/{dataset}"
     os.makedirs(emb, exist_ok=True)
-    screening = tag not in ("", "tuned", "convnext")  # these keep only what the statistics need
+    screening = tag not in ("", "tuned", "convnext", "siglip2")  # these keep only what the statistics need
     if not screening:
         np.savez(f"{emb}/{name}.npz", img=img.astype(np.float16), txt=txt.astype(np.float16))
     np.savez_compressed(f"{emb}/{name}_per_query.npz", test=split["test"], **per_query)

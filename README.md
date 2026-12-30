@@ -9,6 +9,8 @@ vlm_cbir/
   captioning.py     caption images with a VLM (Groq API)
   data.py           captions, image cache, train/val/test splits
   model.py          CLIP with LoRA, embedding extraction
+  siglip.py         SigLIP 2 with LoRA, the main multimodal model
+  convnext.py       ConvNeXt with CLIP's text encoder, the photo-only rival
   losses.py         InfoNCE, UniCL, label proxies
   train.py          train, evaluate and save one or more runs
   evaluate.py       protocols; fusion weights chosen on validation

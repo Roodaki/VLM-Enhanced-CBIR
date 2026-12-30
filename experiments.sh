@@ -32,15 +32,22 @@ T train --dataset Corel-10K --objective $MAIN
 T train --dataset Corel-10K --objective twopart twostage
 T train --dataset Corel-10K-unseen --objective zeroshot classid twostage twopart unicl
 
-# C2. The same method with ConvNeXt as the image encoder (vlm_cbir/convnext.py).
+# C2. ConvNeXt, the photo-only rival (vlm_cbir/convnext.py).
 CONVNEXT="--tag convnext --set image_model=convnext new_lr=0.001"
-T train --dataset Corel-10K --objective classid twostage joint $CONVNEXT
-T train --dataset Corel-10K-unseen --objective classid twostage joint $CONVNEXT
+T train --dataset Corel-10K --objective classid twostage $CONVNEXT
 
-# C3. The remaining CLIP controls.
+# C3. SigLIP 2, the main multimodal model (vlm_cbir/siglip.py).
+SIGLIP2="--tag siglip2 --set base_model=google/siglip2-base-patch16-224"
+T train --dataset Corel-10K GHIM-10K Corel-10K-unseen --objective zeroshot $SIGLIP2
+T train --dataset Corel-10K --objective classid twostage joint $SIGLIP2
+T train --dataset Corel-10K-unseen --objective classid twostage joint $SIGLIP2
+
+# C4. The remaining ConvNeXt runs and CLIP controls.
+T train --dataset Corel-10K-unseen --objective classid twostage $CONVNEXT
+T train --dataset Corel-10K Corel-10K-unseen --objective joint $CONVNEXT
 T train --dataset Corel-10K-unseen --objective infonce
 T train --dataset Corel-10K Corel-10K-unseen --objective joint
 
-# D. On hold since 2026-12-30: "T tune" (vlm_cbir/tune.py). A frozen ConvNeXt beats untrained CLIP
-# with captions, so the image encoder has to be chosen before hours go into tuning this one.
+# D. On hold since 2026-12-30: "T tune" (vlm_cbir/tune.py). It tunes CLIP; the main model is now
+# SigLIP 2, so its method has to be chosen before hours go into tuning.
 echo QUEUE_DONE
