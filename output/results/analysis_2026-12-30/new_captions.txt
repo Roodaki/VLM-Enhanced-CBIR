@@ -1,0 +1,16 @@
+Corel-10K, CLIP: photos 63.4; captions old 54.4, new 55.7; both old 70.1, new 70.1, new captions of the wrong photos 40.6
+  captions only, new minus old: +1.36 [-1.24, +3.92]
+  photos and captions, new minus old: -0.04 [-1.09, +1.09]
+  new captions, gain over photos only: +6.71 [+4.78, +8.71]
+Corel-10K, SigLIP 2: photos 66.5; captions old 52.9, new 48.6; both old 70.6, new 69.0, new captions of the wrong photos 45.3
+  captions only, new minus old: -4.27 [-7.38, -0.95]
+  photos and captions, new minus old: -1.59 [-2.65, -0.46]
+  new captions, gain over photos only: +2.47 [+0.85, +4.07]
+GHIM-10K, CLIP: photos 84.8; captions old 81.4, new 78.5; both old 89.8, new 89.3, new captions of the wrong photos 61.7
+  captions only, new minus old: -2.93 [-5.11, -0.90]
+  photos and captions, new minus old: -0.40 [-0.90, +0.11]
+  new captions, gain over photos only: +4.53 [+2.78, +6.29]
+GHIM-10K, SigLIP 2: photos 88.2; captions old 79.9, new 69.9; both old 91.2, new 89.5, new captions of the wrong photos 68.6
+  captions only, new minus old: -10.05 [-13.33, -6.53]
+  photos and captions, new minus old: -1.74 [-2.57, -0.97]
+  new captions, gain over photos only: +1.28 [-0.17, +2.95]
