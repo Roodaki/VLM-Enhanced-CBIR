@@ -123,6 +123,8 @@ def worker(args):
             i += len(batch)
             n += len(batch)
             print(f"{args.model} part {args.part}: {i}/{len(todo)} {n / (time.time() - start):.2f} img/s", flush=True)
+            if i % 400 < len(batch):  # a sample in the live log, to check quality during the run
+                print("sample", batch[0]["id"], rows[0][0].replace("\n", " ")[:300], flush=True)
     stats = dict(model=args.model, part=args.part, images=n, seconds=round(time.time() - start, 1), batch=size)
     if gpu:
         stats["peak_gb"] = [round(torch.cuda.max_memory_allocated(d) / 1e9, 2) for d in range(torch.cuda.device_count())]
