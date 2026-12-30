@@ -40,10 +40,11 @@ from .model import (
     embed_images,
     embed_texts,
     extract,
+    extract_texts,
     tokenize,
 )
 
-OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint")
+OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint", "twostage")
 RESULT_DIR = "output/results/v2_clean_split"
 CHECKPOINT_DIR = "output/checkpoints"
 LARGE_CHECKPOINT_EVERY = 5  # epochs, for more than 20 M trained parameters
@@ -80,6 +81,13 @@ def training_texts(objective, items, split, seed):
     return texts
 
 
+def stage_one(dataset, seed, tag):
+    """Image embeddings of the finished class-id run: "twostage" keeps this image encoder fixed."""
+    name = "_".join(filter(None, ["classid", tag])) + f"_seed{seed}"
+    x = np.load(f"output/embeddings/{dataset}/{name}.npz")["img"].astype(np.float32)
+    return x / np.linalg.norm(x, axis=1, keepdims=True)
+
+
 def save_checkpoint(file, state):
     """Write to a temporary file first, so a crash cannot damage the last good checkpoint."""
     os.makedirs(os.path.dirname(file), exist_ok=True)
@@ -95,8 +103,12 @@ def save_checkpoint(file, state):
     os.replace(file + ".tmp", file)
 
 
-def fit(model, scale, objective, images, items, split, seed, cfg, device, checkpoint=None, signature=None):
-    """Train in place and return the per-epoch log and the epochs after which it was resumed."""
+def fit(model, scale, objective, images, items, split, seed, cfg, device, checkpoint=None, signature=None, fixed=None):
+    """Train in place and return the per-epoch log and the epochs after which it was resumed.
+
+    fixed: image embeddings of a finished image encoder. Then only the text encoder learns, and
+    the epoch is chosen by text-only instead of image-only validation mAP.
+    """
     train, val = split["train"], split["val"]
     labels = torch.as_tensor(items.labels, device=device)
     ids, mask = tokenize(training_texts(objective, items, split, seed))
@@ -153,7 +165,10 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
             t = torch.as_tensor(idx)
             y = labels[t.to(device)]
             with torch.amp.autocast(device, enabled=device == "cuda"):
-                img = embed_images(model, images[idx], device, cfg["augment"])
+                if fixed is None:
+                    img = embed_images(model, images[idx], device, cfg["augment"])
+                else:
+                    img = torch.as_tensor(fixed[idx], device=device)
                 if proxies is None:
                     txt = embed_texts(model, ids[t], mask[t], device)
                 if two_texts:
@@ -177,9 +192,12 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
                 scaler.update()
                 opt.zero_grad(set_to_none=True)
                 sched.step()
-        val_img, _ = extract(model, images, None, val, device, text=False)
+        if fixed is None:
+            val_x, _ = extract(model, images, None, val, device, text=False)
+        else:
+            val_x = extract_texts(model, (ids, mask), val, device)
         here = np.arange(len(val))
-        val_map = float(retrieve(val_img, items.labels[val], here, here, ks=())["map"].mean())
+        val_map = float(retrieve(val_x, items.labels[val], here, here, ks=())["map"].mean())
         log.append(
             dict(
                 epoch=epoch,
@@ -280,15 +298,18 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
     )
     n_trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     log, resumed = [], []
+    fixed = stage_one(dataset, seed, tag) if objective == "twostage" else None
     checkpoint = f"{CHECKPOINT_DIR}/{dataset}/{name}.pt"
     if objective != "zeroshot":
         used = {k: v for k, v in cfg.items() if v is not None}
         signature = dict(used, dataset=dataset, objective=objective, caption=caption, seed=seed, n_train=len(split["train"]))
         log, resumed = fit(
-            model, scale, objective, images, items, split, seed, cfg, device, checkpoint, signature
+            model, scale, objective, images, items, split, seed, cfg, device, checkpoint, signature, fixed
         )
     everything = np.arange(len(items.paths))
     img, txt = extract(model, images, tokenize(items.captions), everything, device)
+    if fixed is not None:
+        img = fixed
     summary, per_query = evaluate(img, txt, items.labels, split)
 
     emb = f"output/embeddings/{dataset}"

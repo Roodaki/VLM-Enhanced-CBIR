@@ -27,9 +27,10 @@ T train --dataset $BOTH --objective zeroshot --caption both primary extended
 T train --dataset Corel-10K --objective $MAIN
 
 # C. Two-part method: labels teach the image encoder, captions the text encoder. "joint" is
-# the control in which captions also reach the image encoder. Seed 0, known and unseen classes.
-T train --dataset Corel-10K --objective twopart
-T train --dataset Corel-10K-unseen --objective zeroshot classid twopart unicl infonce
+# the control in which captions also reach the image encoder. "twostage" trains the text
+# encoder after the class-id image encoder is finished and fixed. Seed 0, known and unseen classes.
+T train --dataset Corel-10K --objective twopart twostage
+T train --dataset Corel-10K-unseen --objective zeroshot classid twostage twopart unicl infonce
 T train --dataset Corel-10K Corel-10K-unseen --objective joint
 
 # D. Choose LoRA or not and all other settings on validation images, for every objective,

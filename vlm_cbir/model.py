@@ -102,3 +102,15 @@ def extract(model, images, tokens, indices, device, batch=128, text=True):
                     embed_texts(model, tokens[0][t], tokens[1][t], device).float().cpu()
                 )
     return torch.cat(img).numpy(), torch.cat(txt).numpy() if text else None
+
+
+@torch.no_grad()
+def extract_texts(model, tokens, indices, device, batch=128):
+    """Text embeddings only, as a float32 array."""
+    model.eval()
+    out = []
+    for i in range(0, len(indices), batch):
+        t = torch.as_tensor(indices[i : i + batch])
+        with torch.amp.autocast(device, enabled=device == "cuda"):
+            out.append(embed_texts(model, tokens[0][t], tokens[1][t], device).float().cpu())
+    return torch.cat(out).numpy()
