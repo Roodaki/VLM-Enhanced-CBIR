@@ -1,10 +1,10 @@
-"""Apply the preset rules to the trained models: python go_check.py DATASET (from the project root).
+"""Apply the preset rules to the trained models: python go_check.py DATASET [qwen] (from the project root).
 
 Validation images only, seed 0. Similarity matrices are standardised, then added; weights are
 cross-fitted (chosen on four fifths of the queries, scored on the rest). Intervals resample
 classes, then queries. Written and committed before any trained ConvNeXt or SigLIP 2 result.
 Captions must add at least 1 point to the best photo-only system, single or pair, with the
-interval above zero. Test images are never read.
+interval above zero. Test images are never read. "qwen": two-stage and joint runs with the new captions.
 """
 
 import itertools
@@ -19,6 +19,7 @@ from vlm_cbir import data  # noqa: E402
 from vlm_cbir.report import bootstrap  # noqa: E402
 
 D = sys.argv[1]
+C = "".join("_" + a for a in sys.argv[2:3])
 torch.set_num_threads(4)
 items = data.load_items(D)
 val = data.load_split(D, items)["val"]
@@ -72,18 +73,18 @@ photos = {
     "CLIP trained": run("classid", "img"),
     "SigLIP2 frozen": sim(frozen[f"{D}|siglip2"]),
     "SigLIP2 trained": run("classid_siglip2", "img"),
-    "SigLIP2 joint": run("joint_siglip2", "img"),
+    "SigLIP2 joint": run("joint_siglip2" + C, "img"),
     "DINOv2 frozen": sim(frozen[f"{D}|dinov2"]),
     "ConvNeXt frozen": sim(frozen[f"{D}|convnext_base"]),
     "ConvNeXt trained": run("classid_convnext", "img"),
 }
 captions = {
-    "CLIP untrained": run("zeroshot", "txt"),
-    "CLIP two-stage": run("twostage", "txt"),
-    "SigLIP2 untrained": sim(frozen[f"{D}|siglip2_text"]),
-    "SigLIP2 two-stage": run("twostage_siglip2", "txt"),
-    "SigLIP2 joint": run("joint_siglip2", "txt"),
-    "ConvNeXt two-stage": run("twostage_convnext", "txt"),
+    "CLIP untrained": run("zeroshot" + C, "txt"),
+    "CLIP two-stage": run("twostage" + C, "txt"),
+    "SigLIP2 untrained": None if C else sim(frozen[f"{D}|siglip2_text"]),
+    "SigLIP2 two-stage": run("twostage_siglip2" + C, "txt"),
+    "SigLIP2 joint": run("joint_siglip2" + C, "txt"),
+    "ConvNeXt two-stage": run("twostage_convnext" + C, "txt"),
 }
 print(D, "not available yet:", [k for d in (photos, captions) for k, v in d.items() if v is None] or "nothing")
 photos, captions = ({k: v for k, v in d.items() if v is not None} for d in (photos, captions))

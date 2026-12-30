@@ -1,4 +1,4 @@
-"""Exploratory, designed AFTER go_check.py gave "no go" on Corel: python shared_space.py DATASET (from the project root).
+"""Exploratory, designed AFTER go_check.py gave "no go" on Corel: python shared_space.py DATASET [qwen] (from the project root).
 
 go_check.py adds photo-photo and caption-caption similarities. The two-stage captions live in the
 same space as the photos, so photo and caption vectors can also be added, which brings in the
@@ -17,6 +17,7 @@ from vlm_cbir import data  # noqa: E402
 from vlm_cbir.report import bootstrap  # noqa: E402
 
 D = sys.argv[1]
+C = "".join("_" + a for a in sys.argv[2:3])  # "qwen": the two-stage runs with the new captions
 torch.set_num_threads(4)
 items = data.load_items(D)
 val = data.load_split(D, items)["val"]
@@ -62,9 +63,9 @@ def show(name, a, b):
 
 
 models = {"CLIP": "", "SigLIP2": "_siglip2", "ConvNeXt": "_convnext"}
-ready = {m: t for m, t in models.items() if os.path.exists(f"output/results/v2_clean_split/{D}/twostage{t}_seed0.json")}
+ready = {m: t for m, t in models.items() if os.path.exists(f"output/results/v2_clean_split/{D}/twostage{t}{C}_seed0.json")}
 photo = {m: load("classid" + t, "img") for m, t in ready.items()}
-text = {m: load("twostage" + t, "txt") for m, t in ready.items()}
+text = {m: load("twostage" + t + C, "txt") for m, t in ready.items()}
 S = {m: sim(x) for m, x in photo.items()}
 alone = {m: (ap(s), [1.0]) for m, s in S.items()}
 shared = {m: {w: sim((1 - w) * photo[m] + w * text[m]) for w in W} for m in ready}
