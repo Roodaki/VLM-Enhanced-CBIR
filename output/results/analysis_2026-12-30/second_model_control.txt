@@ -1,0 +1,26 @@
+Corel ConvNeXt alone                                       74.4  
+Corel ViT-IN21k alone                                      69.8  
+Corel untrained CLIP                                       63.4  
+Corel CLIP + captions                                      69.7 (0.3,) 
+Corel CLIP + ConvNeXt | captions minus this ->             77.4 (0.5,) 
+Corel    captions minus ConvNeXt                           69.7 (0.3,) -7.7 [-10.3,-5.4]
+Corel CLIP + ViT                                           74.6 (0.4,) 
+Corel    captions minus ViT                                69.7 (0.3,) -4.8 [-7.2,-2.8]
+Corel CLIP + ConvNeXt + captions, over CLIP + ConvNeXt     78.5 (0.4, 0.2) +1.1 [+0.4,+1.8]
+Corel ConvNeXt + captions, over ConvNeXt                   76.6 (0.3,) +2.1 [+1.3,+3.1]
+Corel label-trained image encoder                          83.0  
+Corel   + captions (two-stage)                             85.4 (0.3,) +2.3 [+1.3,+3.4]
+Corel   + ConvNeXt                                         85.6 (0.5,) +2.5 [+1.2,+3.9]
+Corel   + ViT                                              84.7 (0.4,) +1.6 [+0.6,+2.7]
+Corel   captions minus ConvNeXt                            85.4 (0.3,) -0.2 [-1.4,+0.9]
+Corel   + ConvNeXt + captions, over + ConvNeXt             86.5 (0.3, 0.2) +0.9 [+0.2,+1.7]
+GHIM- ConvNeXt alone                                       89.8  
+GHIM- ViT-IN21k alone                                      88.5  
+GHIM- untrained CLIP                                       84.8  
+GHIM- CLIP + captions                                      88.9 (0.4,) 
+GHIM- CLIP + ConvNeXt | captions minus this ->             91.1 (0.5,) 
+GHIM-    captions minus ConvNeXt                           88.9 (0.4,) -2.3 [-4.5,-0.1]
+GHIM- CLIP + ViT                                           90.8 (0.4,) 
+GHIM-    captions minus ViT                                88.9 (0.4,) -1.9 [-4.3,+0.5]
+GHIM- CLIP + ConvNeXt + captions, over CLIP + ConvNeXt     92.2 (0.4, 0.3) +1.0 [+0.3,+1.9]
+GHIM- ConvNeXt + captions, over ConvNeXt                   91.6 (0.4,) +1.8 [+0.8,+2.9]

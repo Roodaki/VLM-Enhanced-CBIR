@@ -33,7 +33,6 @@ T train --dataset Corel-10K --objective twopart twostage
 T train --dataset Corel-10K-unseen --objective zeroshot classid twostage twopart unicl infonce
 T train --dataset Corel-10K Corel-10K-unseen --objective joint
 
-# D. Choose LoRA or not and all other settings on validation images, for every objective,
-# then train the final models with three seeds on both datasets. Rules: vlm_cbir/tune.py
-T tune
+# D. On hold since 2026-12-30: "T tune" (vlm_cbir/tune.py). A frozen ConvNeXt beats untrained CLIP
+# with captions, so the image encoder has to be chosen before hours go into tuning this one.
 echo QUEUE_DONE

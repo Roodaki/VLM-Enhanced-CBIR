@@ -1,0 +1,31 @@
+features 40
+image only CLIP [67.9, 86.1] ConvNeXt [78.2, 91.0]
+ConvNeXt + CLIP image, no text [80.3, 92.2]
+== CLIP images
+name + sentences           82.14 [74.3, 90.0] | sentences leads by -0.04 [-0.38,+0.30] 
+sentences                  82.11 [74.1, 90.1] | sentences leads by +0.00 [+0.00,+0.00] | best in 93% of resamples
+first (Llama 4)            81.73 [73.2, 90.2] | sentences leads by +0.38 [-0.52,+1.28] 
+retrieval_plus_appearance  81.70 [73.5, 89.8] | sentences leads by +0.41 [-0.22,+1.05] 
+tags                       81.60 [73.5, 89.7] | sentences leads by +0.50 [+0.02,+1.01] | best in 2% of resamples
+retrieval_no_hierarchy     81.52 [73.3, 89.7] | sentences leads by +0.59 [+0.02,+1.16] 
+retrieval_no_goal          81.48 [73.1, 89.8] | sentences leads by +0.63 [-0.00,+1.26] 
+v5                         81.44 [73.4, 89.5] | sentences leads by +0.66 [-0.09,+1.45] | best in 4% of resamples
+retrieval                  81.30 [73.0, 89.6] | sentences leads by +0.81 [+0.10,+1.53] | best in 1% of resamples
+retrieval_no_vocabulary    81.27 [72.9, 89.7] | sentences leads by +0.84 [+0.08,+1.62] 
+retrieval_plus_knowledge   81.24 [73.3, 89.2] | sentences leads by +0.87 [+0.08,+1.70] 
+label                      80.69 [72.0, 89.4] | sentences leads by +1.42 [+0.01,+2.81] 
+plain                      80.50 [72.1, 88.9] | sentences leads by +1.61 [+0.93,+2.33] | best in 0% of resamples
+== ConvNeXt images
+name + sentences           85.94 [79.5, 92.3] | sentences leads by -0.01 [-0.27,+0.26] 
+sentences                  85.93 [79.5, 92.4] | sentences leads by +0.00 [+0.00,+0.00] | best in 63% of resamples
+first (Llama 4)            85.86 [79.2, 92.5] | sentences leads by +0.07 [-0.55,+0.71] 
+retrieval_plus_appearance  85.86 [79.5, 92.2] | sentences leads by +0.07 [-0.34,+0.50] 
+retrieval_no_goal          85.81 [79.4, 92.3] | sentences leads by +0.12 [-0.37,+0.59] 
+tags                       85.80 [79.6, 92.0] | sentences leads by +0.13 [-0.21,+0.48] | best in 19% of resamples
+retrieval                  85.71 [79.2, 92.2] | sentences leads by +0.22 [-0.19,+0.63] | best in 11% of resamples
+retrieval_no_vocabulary    85.69 [79.0, 92.4] | sentences leads by +0.24 [-0.20,+0.67] 
+v5                         85.48 [78.9, 92.1] | sentences leads by +0.45 [-0.18,+1.10] | best in 7% of resamples
+retrieval_no_hierarchy     85.47 [78.8, 92.2] | sentences leads by +0.46 [+0.01,+0.91] 
+retrieval_plus_knowledge   85.44 [79.1, 91.7] | sentences leads by +0.49 [-0.02,+1.00] 
+label                      85.10 [78.3, 91.9] | sentences leads by +0.83 [+0.00,+1.67] 
+plain                      85.08 [78.4, 91.8] | sentences leads by +0.85 [+0.37,+1.36] | best in 0% of resamples
