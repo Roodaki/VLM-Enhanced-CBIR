@@ -40,6 +40,7 @@ T train --dataset Corel-10K --objective classid twostage $CONVNEXT
 SIGLIP2="--tag siglip2 --set base_model=google/siglip2-base-patch16-224"
 T train --dataset Corel-10K GHIM-10K Corel-10K-unseen --objective zeroshot $SIGLIP2
 T train --dataset Corel-10K GHIM-10K --objective classid twostage joint $SIGLIP2  # main setting
+T train --dataset GHIM-10K --objective classid twostage $CONVNEXT  # the photo-only rival on GHIM
 T train --dataset Corel-10K-unseen --objective classid twostage joint $SIGLIP2  # secondary: new classes
 
 # C4. The remaining ConvNeXt runs and CLIP controls.
