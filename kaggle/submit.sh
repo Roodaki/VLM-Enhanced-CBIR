@@ -7,7 +7,10 @@ K=.venv/kaggle/Scripts/kaggle
 data="${KAGGLE_USER:?set KAGGLE_USER to your Kaggle user name}/$2"
 for try in 1 2 3 4 5; do
   $K datasets status "$data" 2>&1 | grep -qi 'ready\|pending\|running' && break
-  $K datasets create -p "$1" --dir-mode zip -q 2>&1 | tail -2
+  reply=$($K datasets create -p "$1" --dir-mode zip -q 2>&1 | tail -2)
+  echo "$reply"
+  # a new dataset reads as "forbidden" for a minute or more, so never decide from the status alone
+  echo "$reply" | grep -qi 'being created\|already' && break
   sleep 30
 done
 for i in $(seq 120); do
