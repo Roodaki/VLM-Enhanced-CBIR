@@ -39,8 +39,9 @@ T train --dataset Corel-10K --objective classid twostage $CONVNEXT
 # C3. SigLIP 2, the main multimodal model (vlm_cbir/siglip.py).
 SIGLIP2="--tag siglip2 --set base_model=google/siglip2-base-patch16-224"
 T train --dataset Corel-10K GHIM-10K Corel-10K-unseen --objective zeroshot $SIGLIP2
-T train --dataset Corel-10K GHIM-10K --objective classid twostage joint $SIGLIP2  # main setting
-T train --dataset GHIM-10K --objective classid twostage $CONVNEXT  # the photo-only rival on GHIM
+T train --dataset Corel-10K --objective classid twostage joint $SIGLIP2  # main setting
+# Do the new captions (other VLM, other prompt) do better than the first ones after training?
+T train --dataset Corel-10K --objective twostage --captions qwen $SIGLIP2
 # The main idea of the project: captions and labels train both sides together. "unicl" compares
 # photos with texts; "fourway" adds photos with photos and texts with texts.
 T train --dataset Corel-10K --objective unicl fourway $SIGLIP2
@@ -51,6 +52,10 @@ T train --dataset Corel-10K-unseen --objective classid twostage $CONVNEXT
 T train --dataset Corel-10K Corel-10K-unseen --objective joint $CONVNEXT
 T train --dataset Corel-10K-unseen --objective infonce
 T train --dataset Corel-10K Corel-10K-unseen --objective joint
+
+# C5. GHIM-10K, last: labels alone already reach 99.8 mAP there, which leaves captions no room.
+T train --dataset GHIM-10K --objective classid twostage joint $SIGLIP2
+T train --dataset GHIM-10K --objective classid twostage $CONVNEXT
 
 # D. On hold since 2026-12-30: "T tune" (vlm_cbir/tune.py). It tunes CLIP; the main model is now
 # SigLIP 2, so its method has to be chosen before hours go into tuning.
