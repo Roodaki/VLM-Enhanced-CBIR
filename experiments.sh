@@ -54,7 +54,12 @@ T train --dataset Corel-10K --objective twostage --captions qwen
 # Caltech-256, the large dataset: labels only, then captions, for the main model and its photo-only
 # rival. It has only the new captions. Then the joint loss that won on Corel-10K, and its control.
 T train --dataset Caltech-256 --objective zeroshot classid twostage fourway fourwayid $SIGLIP2
+# Few labels: only 8, 4, 16 or 0 training photos per class keep their label, but every photo has a
+# caption. "fourway" trains with all captions, its control "fourwayid" with the labelled photos only.
+T train --dataset Corel-10K --objective fourway fourwayid --shots 8 4 16 --captions qwen $SIGLIP2
+T train --dataset Corel-10K --objective fourway --shots 0 --captions qwen $SIGLIP2
 T train --dataset Caltech-256 --objective classid twostage $CONVNEXT
+T train --dataset Caltech-256 --objective photoonly $SIGLIP2  # the second control of "fourway"
 T train --dataset Corel-10K --objective joint --captions qwen $SIGLIP2  # repeated with the new captions
 T train --dataset Corel-10K-unseen --objective classid $SIGLIP2  # secondary: new classes
 T train --dataset Corel-10K-unseen --objective twostage joint --captions qwen $SIGLIP2

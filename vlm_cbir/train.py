@@ -12,6 +12,9 @@ Objectives
   fourway  : UniCL plus direct photo-photo and caption-caption terms
   fourwayid: the same loss with the text "class 17" instead of captions
   photoonly: only the photo-photo term; the text encoder is never used or trained
+With --shots K only K training photos per class keep their label. "fourway" then fills half of each
+batch with labelled photos and half with unlabelled ones, which match nothing but their own caption,
+as in UniCL. "fourwayid" and "photoonly" have no captions and can use the labelled photos only.
 All objectives share one schedule. The epoch with the best image-only mAP on the
 validation images is kept.
 
@@ -69,6 +72,7 @@ CONFIG = dict(
     init_scale=INIT_LOGIT_SCALE,
     proxy_lr=None,  # learning rate of the class vectors in "proxy"; None: same as lr
     image_model=None,  # None: CLIP's own image encoder; "convnext": see convnext.py
+    shots=None,  # labelled training photos per class; None: all, 0: none. Set with --shots
     new_lr=None,  # learning rate of the new caption layer of "convnext"; None: same as lr
 )
 
@@ -84,6 +88,28 @@ def training_texts(objective, items, split, seed):
             for i, j in zip(idx, rng.permutation(idx)):
                 texts[i] = items.captions[j]
     return texts
+
+
+def hide_labels(labels, train, shots, seed):
+    """Labels that training may see, the labelled training photos and the unlabelled ones.
+
+    An unlabelled photo gets a number of its own, so that it matches nothing but itself. The photos
+    drawn for few shots are part of those drawn for more shots.
+    """
+    known = labels.max() + 1 + np.arange(len(labels))
+    rng, chosen = np.random.default_rng(seed), []
+    for c in np.unique(labels[train]):
+        chosen.extend(rng.permutation(train[labels[train] == c])[:shots])
+    chosen = np.array(sorted(chosen), dtype=int)
+    known[chosen] = labels[chosen]
+    return known, chosen, np.setdiff1d(train, chosen)
+
+
+def few_label_batch(labelled, unlabelled, size, rng):
+    """Half labelled, half unlabelled photos; all of one kind if the other is empty."""
+    n = size if not len(unlabelled) else size // 2 if len(labelled) else 0
+    parts = [(labelled, n), (unlabelled, size - n)]
+    return np.concatenate([rng.choice(pool, k, replace=False) for pool, k in parts if k])
 
 
 def stage_one(dataset, seed, tag):
@@ -115,7 +141,15 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
     the epoch is chosen by text-only instead of image-only validation mAP.
     """
     train, val = split["train"], split["val"]
-    labels = torch.as_tensor(items.labels, device=device)
+    visible = items.labels
+    if cfg["shots"] is not None:
+        if objective not in ("fourway", "fourwayid", "photoonly") or (objective != "fourway" and not cfg["shots"]):
+            raise ValueError(f"{objective} cannot train with {cfg['shots']} labelled photos per class")
+        visible, labelled, unlabelled = hide_labels(items.labels, train, cfg["shots"], seed)
+        if objective != "fourway":
+            unlabelled = unlabelled[:0]
+        print(f"{len(labelled)} labelled and {len(unlabelled)} unlabelled training photos", flush=True)
+    labels = torch.as_tensor(visible, device=device)
     ids, mask = tokenize(training_texts(objective, items, split, seed), cfg["base_model"])
     two_texts = objective in ("twopart", "joint")
     if two_texts:
@@ -173,6 +207,8 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
         order = rng.permutation(train)
         for step in range(n_batches):
             idx = order[step * cfg["batch_size"] : (step + 1) * cfg["batch_size"]]
+            if cfg["shots"] is not None:
+                idx = few_label_batch(labelled, unlabelled, cfg["batch_size"], rng)
             t = torch.as_tensor(idx)
             y = labels[t.to(device)]
             with torch.amp.autocast(device, enabled=device == "cuda"):
@@ -290,6 +326,8 @@ COMMIT = git_commit()  # of the code this process loaded
 
 def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False, caption="both", tag="", captions=""):
     parts = [objective] + ([caption] if caption != "both" else []) + ([tag] if tag else []) + ([captions] if captions else [])
+    if cfg["shots"] is not None:
+        parts.append(f"{cfg['shots']}shot")
     name = "_".join(parts) + f"_seed{seed}"
     file = f"{result_dir}/{dataset}/{name}.json"
     if os.path.exists(file) and not force:
@@ -384,6 +422,7 @@ if __name__ == "__main__":
     p.add_argument("--caption", nargs="+", choices=CAPTIONS, default=["both"])
     p.add_argument("--captions", choices=data.CAPTION_SETS, default="", help="caption file; the class-id run that twostage starts from is the same for all")
     p.add_argument("--set", nargs="*", default=[], metavar="KEY=VALUE", help="override CONFIG; needs --tag")
+    p.add_argument("--shots", nargs="+", type=int, default=[None], help="labelled training photos per class; default: all")
     p.add_argument("--tag", default="", help="added to the run name")
     p.add_argument("--result-dir", default=RESULT_DIR)
     p.add_argument("--force", action="store_true", help="overwrite existing results")
@@ -391,7 +430,7 @@ if __name__ == "__main__":
     cfg = dict(CONFIG)
     for item in a.set:
         key, value = item.split("=", 1)
-        if key not in cfg:
+        if key not in cfg or key == "shots":
             p.error(f"unknown setting {key}")
         cfg[key] = value if isinstance(cfg[key], str) or key == "image_model" else json.loads(value)
     if a.set and not a.tag:
@@ -404,4 +443,5 @@ if __name__ == "__main__":
                 if o == "zeroshot" and s != a.seed[0]:
                     continue  # deterministic
                 for c in a.caption:
-                    run(d, o, s, cfg, a.result_dir, a.force, c, a.tag, a.captions)
+                    for shots in a.shots:
+                        run(d, o, s, dict(cfg, shots=shots), a.result_dir, a.force, c, a.tag, a.captions)
