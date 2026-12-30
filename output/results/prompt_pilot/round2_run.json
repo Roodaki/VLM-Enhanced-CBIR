@@ -1,0 +1,1 @@
+{"model": "qwen3-vl-8b", "part": 0, "images": 5600, "seconds": 5882.0, "batch": 8, "peak_gb": [9.94, 9.47], "torch": "2.11.0+cu130", "transformers": "5.20.2", "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b"}

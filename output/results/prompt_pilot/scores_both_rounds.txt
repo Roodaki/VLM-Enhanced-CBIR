@@ -1,0 +1,41 @@
+amirhosseinroodaki/cbir-caption-pilot has status "KernelWorkerStatus.COMPLETE"
+amirhosseinroodaki/cbir-caption-pilot-2 has status "KernelWorkerStatus.COMPLETE"
+image only: {'Corel-10K': np.float64(67.92), 'GHIM-10K': np.float64(86.09)}
+plain: score 80.49 {'Corel-10K': 'fused 72.09 text 55.84', 'GHIM-10K': 'fused 88.90 text 71.41'} unusable 0/800, tokens mean 30 max 58, cut at 77: 0.0%
+sentences: score 82.11 {'Corel-10K': 'fused 74.09 text 60.73', 'GHIM-10K': 'fused 90.13 text 78.51'} unusable 0/800, tokens mean 42 max 73, cut at 77: 0.0%
+sentences, short field: score 81.34 {'Corel-10K': 'fused 72.91 text 56.09', 'GHIM-10K': 'fused 89.77 text 75.73'} unusable 0/800, tokens mean 13 max 25, cut at 77: 0.0%
+tags: score 81.62 {'Corel-10K': 'fused 73.54 text 58.91', 'GHIM-10K': 'fused 89.70 text 79.94'} unusable 0/800, tokens mean 37 max 58, cut at 77: 0.0%
+tags, short field: score 81.06 {'Corel-10K': 'fused 72.01 text 52.50', 'GHIM-10K': 'fused 90.11 text 77.71'} unusable 0/800, tokens mean 8 max 18, cut at 77: 0.0%
+v5: score 81.45 {'Corel-10K': 'fused 73.41 text 60.82', 'GHIM-10K': 'fused 89.49 text 78.29'} unusable 0/800, tokens mean 46 max 86, cut at 77: 0.1%
+v5, short field: score 81.44 {'Corel-10K': 'fused 73.73 text 56.36', 'GHIM-10K': 'fused 89.15 text 74.14'} unusable 0/800, tokens mean 10 max 28, cut at 77: 0.0%
+label: score 80.70 {'Corel-10K': 'fused 72.02 text 49.84', 'GHIM-10K': 'fused 89.37 text 72.18'} unusable 0/800, tokens mean 4 max 8, cut at 77: 0.0%
+retrieval: score 81.29 {'Corel-10K': 'fused 72.98 text 58.39', 'GHIM-10K': 'fused 89.59 text 78.20'} unusable 0/800, tokens mean 29 max 46, cut at 77: 0.0%
+retrieval, short field: score 80.99 {'Corel-10K': 'fused 73.28 text 56.35', 'GHIM-10K': 'fused 88.70 text 74.37'} unusable 0/800, tokens mean 9 max 20, cut at 77: 0.0%
+retrieval_no_goal: score 81.46 {'Corel-10K': 'fused 73.11 text 57.25', 'GHIM-10K': 'fused 89.82 text 78.49'} unusable 0/800, tokens mean 30 max 54, cut at 77: 0.0%
+retrieval_no_goal, short field: score 80.86 {'Corel-10K': 'fused 72.84 text 54.75', 'GHIM-10K': 'fused 88.88 text 73.24'} unusable 0/800, tokens mean 10 max 25, cut at 77: 0.0%
+retrieval_no_hierarchy: score 81.50 {'Corel-10K': 'fused 73.26 text 58.56', 'GHIM-10K': 'fused 89.74 text 77.03'} unusable 0/800, tokens mean 29 max 44, cut at 77: 0.0%
+retrieval_no_hierarchy, short field: score 80.95 {'Corel-10K': 'fused 72.51 text 53.62', 'GHIM-10K': 'fused 89.39 text 74.51'} unusable 0/800, tokens mean 9 max 17, cut at 77: 0.0%
+retrieval_no_vocabulary: score 81.25 {'Corel-10K': 'fused 72.83 text 57.64', 'GHIM-10K': 'fused 89.67 text 78.30'} unusable 0/800, tokens mean 30 max 45, cut at 77: 0.0%
+retrieval_no_vocabulary, short field: score 81.02 {'Corel-10K': 'fused 73.32 text 56.37', 'GHIM-10K': 'fused 88.71 text 74.19'} unusable 0/800, tokens mean 10 max 18, cut at 77: 0.0%
+retrieval_plus_appearance: score 81.67 {'Corel-10K': 'fused 73.51 text 59.85', 'GHIM-10K': 'fused 89.84 text 80.28'} unusable 0/800, tokens mean 35 max 57, cut at 77: 0.0%
+retrieval_plus_appearance, short field: score 80.90 {'Corel-10K': 'fused 73.27 text 56.45', 'GHIM-10K': 'fused 88.53 text 73.73'} unusable 0/800, tokens mean 9 max 16, cut at 77: 0.0%
+retrieval_plus_knowledge: score 81.23 {'Corel-10K': 'fused 73.26 text 57.43', 'GHIM-10K': 'fused 89.19 text 74.90'} unusable 5/800, tokens mean 39 max 114, cut at 77: 0.2%
+retrieval_plus_knowledge, short field: score 80.87 {'Corel-10K': 'fused 73.05 text 55.14', 'GHIM-10K': 'fused 88.69 text 73.74'} unusable 5/800, tokens mean 10 max 18, cut at 77: 0.0%
+first captions (Llama 4 Scout, v5): score 81.73 {'Corel-10K': 'fused 73.20 text 57.27', 'GHIM-10K': 'fused 90.25 text 81.90'} unusable 0/800, tokens mean 38 max 69, cut at 77: 0.0%
+main candidates, best first: ['sentences', 'tags', 'v5', 'retrieval', 'plain']
+sentences minus tags: +0.49, 95% interval [+0.01, +1.01]
+sentences minus v5: +0.66, 95% interval [-0.09, +1.46]
+sentences minus retrieval: +0.82, 95% interval [+0.12, +1.54]
+sentences minus plain: +1.62, 95% interval [+0.93, +2.34]
+sentences minus label: +1.41, 95% interval [-0.01, +2.81]
+sentences minus first captions (Llama 4 Scout, v5): +0.38, 95% interval [-0.52, +1.28]
+clause tests:
+retrieval_no_goal minus retrieval: +0.18, 99% interval [-0.39, +0.77]
+retrieval_no_hierarchy minus retrieval: +0.22, 99% interval [-0.51, +0.96]
+retrieval_no_vocabulary minus retrieval: -0.03, 99% interval [-0.53, +0.46]
+retrieval_plus_appearance minus retrieval: +0.39, 99% interval [-0.23, +1.01]
+retrieval_plus_knowledge minus retrieval: -0.06, 99% interval [-0.67, +0.51]
+other planned comparisons:
+tags minus v5: +0.17, 95% interval [-0.56, +0.90]
+sentences minus tags: +0.49, 95% interval [+0.01, +1.01]
+v5 minus first captions (Llama 4 Scout, v5): -0.28, 95% interval [-1.15, +0.51]
