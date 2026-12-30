@@ -1,0 +1,23 @@
+Caltech-256 not available yet: ['CLIP frozen', 'CLIP trained', 'SigLIP2 joint', 'ConvNeXt trained', 'CLIP untrained', 'CLIP two-stage', 'SigLIP2 joint', 'ConvNeXt two-stage']
+photos only: {'SigLIP2 frozen': 74.2, 'SigLIP2 trained': 92.0, 'DINOv2 frozen': 80.9, 'ConvNeXt frozen': 83.9}
+captions only: {'SigLIP2 untrained': 52.2, 'SigLIP2 two-stage': 91.3}
+
+1. Training against frozen, photos only
+SigLIP2: +17.81 [+15.55, +20.36]
+
+2. Captions added to each trained model, against the same model with photos only
+SigLIP2 trained + SigLIP2 two-stage: 94.8 (0.5, 0.5) adds +2.82 [+1.93, +3.76]
+SigLIP2 trained + SigLIP2 untrained: 92.4 (0.7, 0.3) adds +0.47 [+0.23, +0.74]
+
+3. Multimodal against the photo-only rival
+
+4. Captions added to the best photo-only system
+SigLIP2 trained + ConvNeXt frozen: 93.4 (0.7, 0.3)
+SigLIP2 trained + DINOv2 frozen: 93.1 (0.7, 0.3)
+SigLIP2 frozen + SigLIP2 trained: 92.4 (0.3, 0.7)
+DINOv2 frozen + ConvNeXt frozen: 87.0 (0.4, 0.6)
+SigLIP2 trained + ConvNeXt frozen 93.4, with SigLIP2 untrained 93.6 (0.5, 0.3, 0.2) adds +0.17 [+0.01, +0.35] no go
+SigLIP2 trained + ConvNeXt frozen 93.4, with SigLIP2 two-stage 95.1 (0.4, 0.2, 0.4) adds +1.71 [+1.08, +2.38] GO
+control, captions of the wrong photos: adds +0.00 [+0.00, +0.00] (0.7, 0.3, 0.0)
+
+5. Do captions improve the photo side? joint minus labels only

@@ -1,6 +1,6 @@
-"""Joint training against labels only and two-stage: python joint_check.py RUN... (from the project root).
+"""Joint training against labels only and two-stage: python joint_check.py [DATASET] (from the project root).
 
-SigLIP 2 on Corel-10K, seed 0, validation images. Applies the rule in CLAUDE.md set before any
+SigLIP 2, Corel-10K unless another dataset is named, seed 0, validation images. Applies the rule in CLAUDE.md set before any
 UniCL or fourway result: joint training improves the photo side only if photos only beats labels
 only by more than 0.5 points with the 95% interval above zero. Runs not finished yet are skipped.
 """
@@ -10,8 +10,10 @@ import io
 import os
 import sys
 
-runs = sys.argv[1:] or ["unicl_siglip2_qwen", "fourway_siglip2_qwen", "fourwayid_siglip2_qwen", "photoonly_siglip2_qwen", "joint_siglip2_qwen"]
-sys.argv = ["shared_space.py", "Corel-10K"]
+D = (sys.argv[1:] or ["Corel-10K"])[0]
+TAG = "_siglip2_qwen" if D == "Corel-10K" else "_siglip2"  # only Corel has runs with older captions too
+runs = [objective + TAG for objective in ("unicl", "fourway", "fourwayid", "photoonly", "joint")]
+sys.argv = ["shared_space.py", D]
 sys.path.insert(0, "output/results/analysis_2026-12-30")
 with contextlib.redirect_stdout(io.StringIO()):  # its own report is not needed here
     from shared_space import W, ap, bootstrap, fit, load, show, sim, y
@@ -28,9 +30,9 @@ def system(photo_run, text_run):
     }
 
 
-base = system("classid_siglip2", "twostage_siglip2_qwen")  # photo side: labels only
+base = system("classid_siglip2", "twostage" + TAG)  # photo side: labels only
 for run in runs:
-    if not os.path.exists(f"output/results/v2_clean_split/Corel-10K/{run}_seed0.json"):
+    if not os.path.exists(f"output/results/v2_clean_split/{D}/{run}_seed0.json"):
         print(f"{run}: not finished")
         continue
     new = system(run, run)
@@ -44,10 +46,10 @@ for run in runs:
 
 # Controls of the full joint loss; rules in CLAUDE.md, written before their results.
 def done(run):
-    return os.path.exists(f"output/results/v2_clean_split/Corel-10K/{run}_seed0.json")
+    return os.path.exists(f"output/results/v2_clean_split/{D}/{run}_seed0.json")
 
 
-FULL, SAME_LOSS, PHOTO_LOSS = "fourway_siglip2_qwen", "fourwayid_siglip2_qwen", "photoonly_siglip2_qwen"
+FULL, SAME_LOSS, PHOTO_LOSS = ("fourway" + TAG, "fourwayid" + TAG, "photoonly" + TAG)
 if done(FULL) and done(SAME_LOSS):
     full, control = system(FULL, FULL), system(SAME_LOSS, SAME_LOSS)
     show("captions against class texts in the same loss, photos only", full["photos only"], control["photos only"])

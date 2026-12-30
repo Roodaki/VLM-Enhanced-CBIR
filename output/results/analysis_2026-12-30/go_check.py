@@ -68,6 +68,8 @@ def run(name, part):
 
 
 frozen = {**np.load("output/embeddings/frozen_validation/second.npz"), **np.load("output/embeddings/frozen_validation/encoders.npz")}
+if os.path.exists(f"output/embeddings/frozen_validation/{D}.npz"):  # written by frozen_features_cpu.py
+    frozen.update(np.load(f"output/embeddings/frozen_validation/{D}.npz"))
 photos = {
     "CLIP frozen": run("zeroshot", "img"),
     "CLIP trained": run("classid", "img"),
