@@ -10,6 +10,8 @@ Objectives
   classid  : UniCL with the uninformative text "class 17" instead of captions
   shuffled : UniCL with captions permuted within each class
   fourway  : UniCL plus direct photo-photo and caption-caption terms
+  fourwayid: the same loss with the text "class 17" instead of captions
+  photoonly: only the photo-photo term; the text encoder is never used or trained
 All objectives share one schedule. The epoch with the best image-only mAP on the
 validation images is kept.
 
@@ -32,7 +34,7 @@ import torch
 
 from . import data
 from .evaluate import evaluate
-from .losses import four_way_loss, infonce_loss, proxy_loss, two_part_loss, unicl_loss
+from .losses import four_way_loss, infonce_loss, proxy_loss, same_side_loss, two_part_loss, unicl_loss
 from .metrics import retrieve
 from .model import (
     BASE_MODEL,
@@ -45,7 +47,7 @@ from .model import (
     tokenize,
 )
 
-OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint", "twostage", "fourway")
+OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint", "twostage", "fourway", "fourwayid", "photoonly")
 RESULT_DIR = "output/results/v2_clean_split"
 CHECKPOINT_DIR = "output/checkpoints"
 LARGE_CHECKPOINT_EVERY = 5  # epochs, for more than 20 M trained parameters
@@ -72,7 +74,7 @@ CONFIG = dict(
 
 
 def training_texts(objective, items, split, seed):
-    if objective == "classid":
+    if objective in ("classid", "fourwayid"):
         return [f"class {c}" for c in items.labels]
     texts = list(items.captions)
     if objective == "shuffled":
@@ -178,7 +180,7 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
                     img = embed_images(model, images[idx], device, cfg["augment"])
                 else:
                     img = torch.as_tensor(fixed[idx], device=device)
-                if proxies is None:
+                if proxies is None and objective != "photoonly":
                     txt = embed_texts(model, ids[t], mask[t], device)
                 if two_texts:
                     class_txt = embed_texts(model, class_ids[t], class_mask[t], device)
@@ -188,7 +190,9 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
                 loss = two_part_loss(img, class_txt, txt, y, scale, detach=objective == "twopart")
             elif objective == "infonce":
                 loss = infonce_loss(img, txt, scale)
-            elif objective == "fourway":
+            elif objective == "photoonly":
+                loss = same_side_loss(img, y, scale)
+            elif objective in ("fourway", "fourwayid"):
                 loss = four_way_loss(img, txt, y, scale)
             else:
                 loss = unicl_loss(img, txt, y, scale)

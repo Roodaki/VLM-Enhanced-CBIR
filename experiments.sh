@@ -44,14 +44,18 @@ T train --dataset Corel-10K --objective classid twostage joint $SIGLIP2  # main 
 T train --dataset Corel-10K --objective twostage --captions qwen $SIGLIP2
 # The main idea of the project: captions and labels train both sides together. "unicl" compares
 # photos with texts; "fourway" adds photos with photos and texts with texts.
-# From here on with the new captions, kept after the check above; "joint" is repeated with them.
-T train --dataset Corel-10K --objective unicl fourway joint --captions qwen $SIGLIP2
+# From here on with the new captions, kept after the check above.
+T train --dataset Corel-10K --objective unicl fourway --captions qwen $SIGLIP2
+# "fourway" gave better photo features. Do captions cause that, or its photo-photo term, which needs
+# labels only? "fourwayid" is the same loss without captions, "photoonly" uses no text at all.
+T train --dataset Corel-10K --objective fourwayid photoonly --captions qwen $SIGLIP2
 T train --dataset Corel-10K --objective twostage --captions qwen $CONVNEXT
 T train --dataset Corel-10K --objective twostage --captions qwen
 # Caltech-256, the large dataset: labels only, then captions, for the main model and its photo-only
-# rival. It has only the new captions. Joint training follows once Corel-10K shows which kind.
-T train --dataset Caltech-256 --objective zeroshot classid twostage $SIGLIP2
+# rival. It has only the new captions. Then the joint loss that won on Corel-10K, and its control.
+T train --dataset Caltech-256 --objective zeroshot classid twostage fourway fourwayid $SIGLIP2
 T train --dataset Caltech-256 --objective classid twostage $CONVNEXT
+T train --dataset Corel-10K --objective joint --captions qwen $SIGLIP2  # repeated with the new captions
 T train --dataset Corel-10K-unseen --objective classid $SIGLIP2  # secondary: new classes
 T train --dataset Corel-10K-unseen --objective twostage joint --captions qwen $SIGLIP2
 

@@ -6,19 +6,14 @@ unicl_siglip2_qwen, similarities added, against its own photos only: 84.6 agains
 unicl_siglip2_qwen, vectors added, against its own photos only: 85.1 against 84.4, +0.71 [+0.16, +1.25], weights [0.8, 0.2]
 RULE, unicl_siglip2_qwen improves the photo side: not met
 
-joint_siglip2, photos only, against labels only: 86.1 against 85.0, +1.13 [-0.44, +2.78], weights [1.0]
-joint_siglip2, captions only, against two-stage: 66.8 against 73.6, -6.83 [-9.67, -4.10], weights [1.0]
-joint_siglip2, similarities added, against two-stage: 86.2 against 86.8, -0.61 [-2.03, +0.88], weights [0.9, 0.1]
-joint_siglip2, vectors added, against two-stage: 86.2 against 87.0, -0.78 [-2.23, +0.74], weights [0.9, 0.1]
-joint_siglip2, similarities added, against its own photos only: 86.2 against 86.1, +0.08 [-0.19, +0.32], weights [0.9, 0.1]
-joint_siglip2, vectors added, against its own photos only: 86.2 against 86.1, +0.09 [-0.17, +0.31], weights [0.9, 0.1]
-RULE, joint_siglip2 improves the photo side: not met
+fourway_siglip2_qwen, photos only, against labels only: 88.2 against 85.0, +3.24 [+1.63, +4.87], weights [1.0]
+fourway_siglip2_qwen, captions only, against two-stage: 75.0 against 73.6, +1.40 [+0.41, +2.34], weights [1.0]
+fourway_siglip2_qwen, similarities added, against two-stage: 88.7 against 86.8, +1.91 [+0.71, +3.13], weights [0.8, 0.2]
+fourway_siglip2_qwen, vectors added, against two-stage: 88.8 against 87.0, +1.81 [+0.55, +3.01], weights [0.8, 0.2]
+fourway_siglip2_qwen, similarities added, against its own photos only: 88.7 against 88.2, +0.49 [+0.07, +0.90], weights [0.8, 0.2]
+fourway_siglip2_qwen, vectors added, against its own photos only: 88.8 against 88.2, +0.57 [+0.16, +1.00], weights [0.8, 0.2]
+RULE, fourway_siglip2_qwen improves the photo side: MET
 
-classid_siglip2, photos only, against labels only: 85.0 against 85.0, +0.00 [+0.00, +0.00], weights [1.0]
-classid_siglip2, captions only, against two-stage: 52.9 against 73.6, -20.67 [-24.13, -17.29], weights [1.0]
-classid_siglip2, similarities added, against two-stage: 85.6 against 86.8, -1.20 [-2.07, -0.38], weights [0.8, 0.2]
-classid_siglip2, vectors added, against two-stage: 86.0 against 87.0, -1.02 [-1.78, -0.32], weights [0.6, 0.4]
-classid_siglip2, similarities added, against its own photos only: 85.6 against 85.0, +0.62 [+0.18, +1.09], weights [0.8, 0.2]
-classid_siglip2, vectors added, against its own photos only: 86.0 against 85.0, +0.98 [+0.33, +1.66], weights [0.6, 0.4]
-RULE, classid_siglip2 improves the photo side: not met
-
+fourwayid_siglip2_qwen: not finished
+photoonly_siglip2_qwen: not finished
+joint_siglip2_qwen: not finished

@@ -70,3 +70,27 @@ def test_training_loop_uses_it(monkeypatch):
     assert losses[-1] < 0.8 * losses[0]
     assert logs["fourway"][-1]["val_map"] > logs["fourway"][0]["val_map"]
     assert losses != [e["train_loss"] for e in logs["unicl"]]
+
+
+def test_controls_use_no_caption(monkeypatch):
+    """"fourwayid" sees class texts only; "photoonly" trains the photo side and leaves the text side alone."""
+    rng = np.random.default_rng(0)
+    y = np.repeat(np.arange(4), 30)
+    photos = rng.normal(size=(120, 16)).astype(np.float32)
+    texts, seen = torch.tensor(rng.normal(size=(120, 16)), dtype=torch.float32), []
+    items = data.Items([str(i) for i in range(120)], y, [f"caption {i}" for i in range(120)])
+    split = dict(train=np.arange(0, 120, 2), val=np.arange(1, 120, 2))
+    monkeypatch.setattr(train, "tokenize", lambda t, base: (seen.append(t), (texts, texts))[1])
+    monkeypatch.setattr(train, "embed_images", lambda m, x, d, a: F.normalize(m[0](torch.as_tensor(x)), dim=1))
+    monkeypatch.setattr(train, "embed_texts", lambda m, i, k, d: F.normalize(m[1](i), dim=1))
+    monkeypatch.setattr(train, "extract", lambda m, x, t, idx, d, text: (F.normalize(m[0](torch.as_tensor(x[idx])), dim=1).detach().numpy(), None))
+    moved = {}
+    for objective in ("fourway", "fourwayid", "photoonly"):
+        torch.manual_seed(0)
+        model = torch.nn.ModuleList([torch.nn.Linear(16, 8), torch.nn.Linear(16, 8)])
+        start = [m.weight.detach().clone() for m in model]
+        cfg = dict(train.CONFIG, epochs=2, batch_size=20, grad_accum=1, lr=0.03)
+        train.fit(model, torch.nn.Parameter(SCALE.clone()), objective, photos, items, split, 0, cfg, "cpu")
+        moved[objective] = [not torch.equal(m.weight, s) for m, s in zip(model, start)]
+    assert seen[0][31] == "caption 31" and seen[1][31] == "class 1"
+    assert moved == dict(fourway=[True, True], fourwayid=[True, True], photoonly=[True, False])

@@ -10,7 +10,7 @@ import io
 import os
 import sys
 
-runs = sys.argv[1:] or ["unicl_siglip2_qwen", "fourway_siglip2_qwen", "joint_siglip2_qwen"]
+runs = sys.argv[1:] or ["unicl_siglip2_qwen", "fourway_siglip2_qwen", "fourwayid_siglip2_qwen", "photoonly_siglip2_qwen", "joint_siglip2_qwen"]
 sys.argv = ["shared_space.py", "Corel-10K"]
 sys.path.insert(0, "output/results/analysis_2026-12-30")
 with contextlib.redirect_stdout(io.StringIO()):  # its own report is not needed here
@@ -41,3 +41,23 @@ for run in runs:
     d = (new["photos only"][0] - base["photos only"][0]).astype(float)
     met = d.mean() > 0.005 and bootstrap(d, y, 2000)[0] > 0
     print(f"RULE, {run} improves the photo side: {'MET' if met else 'not met'}\n", flush=True)
+
+# Controls of the full joint loss; rules in CLAUDE.md, written before their results.
+def done(run):
+    return os.path.exists(f"output/results/v2_clean_split/Corel-10K/{run}_seed0.json")
+
+
+FULL, SAME_LOSS, PHOTO_LOSS = "fourway_siglip2_qwen", "fourwayid_siglip2_qwen", "photoonly_siglip2_qwen"
+if done(FULL) and done(SAME_LOSS):
+    full, control = system(FULL, FULL), system(SAME_LOSS, SAME_LOSS)
+    show("captions against class texts in the same loss, photos only", full["photos only"], control["photos only"])
+    d = (full["photos only"][0] - control["photos only"][0]).astype(float)
+    met = d.mean() > 0.005 and bootstrap(d, y, 2000)[0] > 0
+    print(f"RULE, captions in training improve the photo side: {'MET' if met else 'not met'}")
+    if done(PHOTO_LOSS):
+        photo = {"classid_siglip2": base, SAME_LOSS: control, PHOTO_LOSS: system(PHOTO_LOSS, PHOTO_LOSS)}
+        best = max(photo, key=lambda k: photo[k]["photos only"][0].mean())
+        for k in ("similarities added", "vectors added"):
+            show(f"full joint loss, {k}, against the best photos only without captions ({best})", full[k], photo[best]["photos only"])
+        d = (full["similarities added"][0] - photo[best]["photos only"][0]).astype(float)
+        print(f"RULE, photos + captions beat the best photo-only training: {'MET' if bootstrap(d, y, 2000)[0] > 0 else 'not met'}")
