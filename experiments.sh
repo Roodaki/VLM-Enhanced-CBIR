@@ -67,6 +67,9 @@ LR=$(python -m vlm_cbir.best_lr Corel-10K classid resnet50 1e-4)
 echo "RESNET learning rate $LR"
 T train --dataset Corel-10K --objective photoonly $(RESNET $LR)
 T train --dataset Caltech-256 --objective classid photoonly $(RESNET $LR)
+# The few-labels rule was met. What helps, the captions or the extra photos? "fourwaylabelled" uses
+# captions of the labelled photos only; "pseudo" uses all photos with guessed labels and no caption.
+T train --dataset Corel-10K --objective fourwaylabelled pseudo --shots 4 8 --captions qwen $SIGLIP2
 T train --dataset Caltech-256 --objective classid twostage $CONVNEXT
 T train --dataset Caltech-256 --objective photoonly $SIGLIP2  # the second control of "fourway"
 T train --dataset Corel-10K --objective joint --captions qwen $SIGLIP2  # repeated with the new captions
@@ -78,11 +81,13 @@ T train --dataset Corel-10K-unseen --objective classid $CONVNEXT
 T train --dataset Corel-10K-unseen --objective twostage --captions qwen $CONVNEXT
 T train --dataset Corel-10K Corel-10K-unseen --objective joint --captions qwen $CONVNEXT
 T train --dataset Corel-10K-unseen --objective infonce
-T train --dataset Corel-10K Corel-10K-unseen --objective joint
+T train --dataset Corel-10K Corel-10K-unseen --objective joint --captions qwen
 
 # C5. GHIM-10K, last: labels alone already reach 99.8 mAP there, which leaves captions no room.
-T train --dataset GHIM-10K --objective classid twostage joint $SIGLIP2
-T train --dataset GHIM-10K --objective classid twostage $CONVNEXT
+T train --dataset GHIM-10K --objective classid $SIGLIP2
+T train --dataset GHIM-10K --objective zeroshot twostage joint --captions qwen $SIGLIP2
+T train --dataset GHIM-10K --objective classid $CONVNEXT
+T train --dataset GHIM-10K --objective twostage --captions qwen $CONVNEXT
 
 # D. On hold since 2026-12-30: "T tune" (vlm_cbir/tune.py). It tunes CLIP; the main model is now
 # SigLIP 2, so its method has to be chosen before hours go into tuning.

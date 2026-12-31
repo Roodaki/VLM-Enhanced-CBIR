@@ -15,6 +15,9 @@ Objectives
 With --shots K only K training photos per class keep their label. "fourway" then fills half of each
 batch with labelled photos and half with unlabelled ones, which match nothing but their own caption,
 as in UniCL. "fourwayid" and "photoonly" have no captions and can use the labelled photos only.
+Two more controls exist only with --shots:
+  fourwaylabelled: "fourway" on the labelled photos and their captions only
+  pseudo   : "fourwayid" on all photos; the finished "fourwayid" run guesses the missing labels
 All objectives share one schedule. The epoch with the best image-only mAP on the
 validation images is kept.
 
@@ -50,7 +53,8 @@ from .model import (
     tokenize,
 )
 
-OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint", "twostage", "fourway", "fourwayid", "photoonly")
+OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint", "twostage", "fourway", "fourwayid", "photoonly", "fourwaylabelled", "pseudo")
+FEW_LABELS_ONLY = ("fourwaylabelled", "pseudo")
 RESULT_DIR = "output/results/v2_clean_split"
 CHECKPOINT_DIR = "output/checkpoints"
 LARGE_CHECKPOINT_EVERY = 5  # epochs, for more than 20 M trained parameters
@@ -77,9 +81,11 @@ CONFIG = dict(
 )
 
 
-def training_texts(objective, items, split, seed):
-    if objective in ("classid", "fourwayid"):
-        return [f"class {c}" for c in items.labels]
+def training_texts(objective, items, split, seed, labels=None):
+    """labels: what training may know of the labels, if that is less than items.labels."""
+    labels = items.labels if labels is None else labels
+    if objective in ("classid", "fourwayid", "pseudo"):
+        return [f"class {c}" for c in labels]
     texts = list(items.captions)
     if objective == "shuffled":
         rng = np.random.default_rng(seed)
@@ -112,9 +118,21 @@ def few_label_batch(labelled, unlabelled, size, rng):
     return np.concatenate([rng.choice(pool, k, replace=False) for pool, k in parts if k])
 
 
-def stage_one(dataset, seed, tag):
-    """Image embeddings of the finished class-id run: "twostage" keeps this image encoder fixed."""
-    name = "_".join(filter(None, ["classid", tag])) + f"_seed{seed}"
+def guess_labels(x, known, labelled, unlabelled):
+    """A copy of known in which every unlabelled photo has the label that the labelled ones vote for.
+
+    x: normalised photo embeddings. A vote weighs more the more similar the two photos are.
+    """
+    classes = np.unique(known[labelled])
+    weight = np.exp(np.exp(INIT_LOGIT_SCALE) * (x[unlabelled] @ x[labelled].T))
+    votes = np.stack([weight[:, known[labelled] == c].sum(1) for c in classes], 1)
+    guessed = known.copy()
+    guessed[unlabelled] = classes[votes.argmax(1)]
+    return guessed
+
+
+def finished_photos(dataset, name):
+    """Image embeddings of a finished run: classid for "twostage", fourwayid for "pseudo"."""
     x = np.load(f"output/embeddings/{dataset}/{name}.npz")["img"].astype(np.float32)
     return x / np.linalg.norm(x, axis=1, keepdims=True)
 
@@ -134,23 +152,31 @@ def save_checkpoint(file, state):
     os.replace(file + ".tmp", file)
 
 
-def fit(model, scale, objective, images, items, split, seed, cfg, device, checkpoint=None, signature=None, fixed=None):
+def fit(model, scale, objective, images, items, split, seed, cfg, device, checkpoint=None, signature=None, fixed=None, teacher=None):
     """Train in place and return the per-epoch log and the epochs after which it was resumed.
 
     fixed: image embeddings of a finished image encoder. Then only the text encoder learns, and
     the epoch is chosen by text-only instead of image-only validation mAP.
+    teacher: image embeddings of the model that guesses the missing labels for "pseudo".
     """
     train, val = split["train"], split["val"]
     visible = items.labels
+    if cfg["shots"] is None and objective in FEW_LABELS_ONLY:
+        raise ValueError(f"{objective} needs --shots")
     if cfg["shots"] is not None:
-        if objective not in ("fourway", "fourwayid", "photoonly") or (objective != "fourway" and not cfg["shots"]):
+        allowed = ("fourway", "fourwayid", "photoonly", *FEW_LABELS_ONLY)
+        if objective not in allowed or (objective != "fourway" and not cfg["shots"]):
             raise ValueError(f"{objective} cannot train with {cfg['shots']} labelled photos per class")
         visible, labelled, unlabelled = hide_labels(items.labels, train, cfg["shots"], seed)
-        if objective != "fourway":
+        if objective == "pseudo":
+            visible = guess_labels(teacher, visible, labelled, unlabelled)
+            right = (visible[unlabelled] == items.labels[unlabelled]).mean()  # reported, never used
+            print(f"{100 * right:.1f}% of the guessed labels are right", flush=True)
+        elif objective != "fourway":
             unlabelled = unlabelled[:0]
         print(f"{len(labelled)} labelled and {len(unlabelled)} unlabelled training photos", flush=True)
     labels = torch.as_tensor(visible, device=device)
-    ids, mask = tokenize(training_texts(objective, items, split, seed), cfg["base_model"])
+    ids, mask = tokenize(training_texts(objective, items, split, seed, visible), cfg["base_model"])
     two_texts = objective in ("twopart", "joint")
     if two_texts:
         class_ids, class_mask = tokenize(training_texts("classid", items, split, seed), cfg["base_model"])
@@ -228,7 +254,7 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
                 loss = infonce_loss(img, txt, scale)
             elif objective == "photoonly":
                 loss = same_side_loss(img, y, scale)
-            elif objective in ("fourway", "fourwayid"):
+            elif objective in ("fourway", "fourwayid", "fourwaylabelled", "pseudo"):
                 loss = four_way_loss(img, txt, y, scale)
             else:
                 loss = unicl_loss(img, txt, y, scale)
@@ -353,7 +379,11 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
     )
     n_trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     log, resumed = [], []
-    fixed = stage_one(dataset, seed, tag) if objective == "twostage" else None
+    fixed = teacher = None
+    if objective == "twostage":
+        fixed = finished_photos(dataset, "_".join(filter(None, ["classid", tag])) + f"_seed{seed}")
+    if objective == "pseudo":
+        teacher = finished_photos(dataset, name.replace("pseudo", "fourwayid", 1))
     checkpoint = f"{CHECKPOINT_DIR}/{dataset}/{name}.pt"
     if objective != "zeroshot":
         used = {k: v for k, v in cfg.items() if v is not None}
@@ -361,7 +391,7 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
         if captions:
             signature["captions"] = captions
         log, resumed = fit(
-            model, scale, objective, images, items, split, seed, cfg, device, checkpoint, signature, fixed
+            model, scale, objective, images, items, split, seed, cfg, device, checkpoint, signature, fixed, teacher
         )
     everything = np.arange(len(items.paths))
     img, txt = extract(model, images, tokenize(items.captions, cfg["base_model"]), everything, device)
