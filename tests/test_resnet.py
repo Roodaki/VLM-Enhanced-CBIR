@@ -9,7 +9,7 @@ import torch.nn.functional as F
 import torchvision
 
 from vlm_cbir import convnext
-from vlm_cbir.best_lr import best_lr
+from vlm_cbir.best_lr import best_lr, next_lr
 from vlm_cbir.losses import same_side_loss, unicl_loss
 from vlm_cbir.model import build_model, embed_images, embed_texts, tokenize
 
@@ -86,3 +86,17 @@ def test_best_learning_rate(tmp_path):
     (tmp_path / "D" / "classid_convnext_seed0.json").write_text(json.dumps({"log": [{"val_map": 0.9}]}))
     assert best_lr("D", "classid", "resnet50", "1e-4", str(tmp_path)) == "3e-4"
     assert best_lr("none", "classid", "resnet50", "1e-4", str(tmp_path)) == "1e-4"
+
+
+def test_learning_rate_search_ends_between_two_tested_neighbours(tmp_path):
+    truth = {"3e-6": 0.5, "1e-5": 0.8, "3e-5": 0.7, "1e-4": 0.6, "3e-4": 0.4}
+    (tmp_path / "D").mkdir()
+    tried = []
+    for _ in range(9):
+        rate = next_lr("D", "classid", "m", "1e-4", str(tmp_path))
+        if not rate:
+            break
+        tried.append(rate)
+        (tmp_path / "D" / f"classid_m-{rate}_seed0.json").write_text(json.dumps({"log": [{"val_map": truth[rate]}]}))
+    assert tried == ["1e-4", "3e-5", "1e-5", "3e-6"]
+    assert best_lr("D", "classid", "m", "1e-4", str(tmp_path)) == "1e-5"

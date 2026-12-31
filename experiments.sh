@@ -70,6 +70,28 @@ T train --dataset Caltech-256 --objective classid photoonly $(RESNET $LR)
 # The few-labels rule was met. What helps, the captions or the extra photos? "fourwaylabelled" uses
 # captions of the labelled photos only; "pseudo" uses all photos with guessed labels and no caption.
 T train --dataset Corel-10K --objective fourwaylabelled pseudo --shots 4 8 --captions qwen $SIGLIP2
+# ResNet-50 did better than SigLIP 2 on Corel-10K. Its whole network is trained, SigLIP 2 had LoRA only.
+# "siglip2full" trains the whole image side. The learning rate of both is searched on Corel-10K
+# validation, photos only, labels only, until both neighbours of the best rate are tested.
+SIGLIP2FULL() { echo "--tag siglip2full-$1 --set base_model=google/siglip2-base-patch16-224 tune=full_image image_lr=$1"; }
+search() {  # model name in best_lr, function with its settings, first rate
+  last=none
+  for i in 1 2 3 4 5 6; do
+    rate=$(python -m vlm_cbir.best_lr Corel-10K classid $1 $3 --next)
+    if [ -z "$rate" ] || [ "$rate" = "$last" ]; then break; fi
+    T train --dataset Corel-10K --objective classid $($2 $rate)
+    last=$rate
+  done
+}
+search siglip2full SIGLIP2FULL 3e-5
+FULL=$(python -m vlm_cbir.best_lr Corel-10K classid siglip2full 3e-5)
+echo "SIGLIP2FULL learning rate $FULL"
+T train --dataset Corel-10K --objective fourwayid fourway twostage --captions qwen $(SIGLIP2FULL $FULL)
+search resnet50 RESNET 1e-4
+LR=$(python -m vlm_cbir.best_lr Corel-10K classid resnet50 1e-4)
+echo "RESNET final learning rate $LR"  # the runs below are skipped if the rate did not change
+T train --dataset Corel-10K --objective photoonly $(RESNET $LR)
+T train --dataset Caltech-256 --objective classid photoonly $(RESNET $LR)
 T train --dataset Caltech-256 --objective classid twostage $CONVNEXT
 T train --dataset Caltech-256 --objective photoonly $SIGLIP2  # the second control of "fourway"
 T train --dataset Corel-10K --objective joint --captions qwen $SIGLIP2  # repeated with the new captions

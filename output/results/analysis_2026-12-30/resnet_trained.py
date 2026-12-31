@@ -7,7 +7,6 @@ RIVAL=siglip2 in the environment scores another finished tag instead, to test th
 """
 
 import contextlib
-import glob
 import io
 import os
 import sys
@@ -17,7 +16,7 @@ sys.argv = ["shared_space.py", D]
 sys.path.insert(0, os.path.dirname(__file__))
 with contextlib.redirect_stdout(io.StringIO()):  # its own report is not needed here
     from shared_space import W, ap, bootstrap, fit, load, show, sim, y
-from vlm_cbir.best_lr import best_lr  # noqa: E402
+from vlm_cbir.best_lr import best_lr, next_lr  # noqa: E402
 
 RESULTS = "output/results/v2_clean_split"
 
@@ -28,12 +27,12 @@ def photos(run):
 
 tag = os.environ.get("RIVAL")
 if not tag:
-    rates = {f.replace("\\", "/").split("resnet50-")[1].split("_seed0")[0] for f in glob.glob(f"{RESULTS}/Corel-10K/classid_resnet50-*_seed0.json")}
-    if rates != {"1e-4", "3e-4", "1e-3"}:
-        sys.exit(f"learning rates finished on Corel-10K: {sorted(rates)}; all three are needed")
+    missing = next_lr("Corel-10K", "classid", "resnet50", "1e-4")  # search rule of 2026-12-31, evening
     rate = best_lr("Corel-10K", "classid", "resnet50", None)
+    if rate is None:
+        sys.exit("no trained ResNet-50 finished on Corel-10K")
     tag = f"resnet50-{rate}"
-    print(f"learning rate {rate}" + ("" if rate == "3e-4" else " (AT THE END OF THE RANGE: a better one may lie outside)"))
+    print(f"learning rate {rate}" + (f" (PROVISIONAL, its neighbour {missing} is not tested)" if missing else " (both neighbours tested)"))
 rivals = {o: photos(f"{o}_{tag}") for o in ("classid", "photoonly") if os.path.exists(f"{RESULTS}/{D}/{o}_{tag}_seed0.json")}
 for o, r in rivals.items():
     print(f"{o}_{tag}, photos only: {100 * r[0].mean():.1f}")

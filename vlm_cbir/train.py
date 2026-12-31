@@ -77,6 +77,7 @@ CONFIG = dict(
     proxy_lr=None,  # learning rate of the class vectors in "proxy"; None: same as lr
     image_model=None,  # None: CLIP's own image encoder; "convnext" or "resnet50": see convnext.py, resnet.py
     shots=None,  # labelled training photos per class; None: all, 0: none. Set with --shots
+    image_lr=None,  # learning rate of the image side with tune=full_image; the text side keeps lr
     new_lr=None,  # learning rate of the new caption layer of these two; None: same as lr
 )
 
@@ -187,6 +188,12 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
         proxies = torch.nn.Parameter(torch.randn(n, 512, device=device))
         params.append(proxies)
     groups = [dict(params=params, lr=cfg["lr"])]
+    if (cfg["tune"] == "full_image") != bool(cfg["image_lr"]):
+        raise ValueError("tune=full_image and image_lr belong together")
+    if cfg["image_lr"]:
+        image = [p for n, p in model.named_parameters() if "vision_model" in n and p.requires_grad]
+        rest = [p for p in params if all(p is not q for q in image)]
+        groups = [dict(params=rest, lr=cfg["lr"]), dict(params=image, lr=cfg["image_lr"])]
     if cfg["new_lr"]:
         new = [p for n, p in model.named_parameters() if "to_image" in n and p.requires_grad]
         old = [p for p in params if all(p is not q for q in new)]
@@ -401,7 +408,7 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
 
     emb = f"output/embeddings/{dataset}"
     os.makedirs(emb, exist_ok=True)
-    main = tag in ("", "tuned", "convnext", "siglip2") or tag.startswith("resnet50")
+    main = tag in ("", "tuned", "convnext", "siglip2") or tag.startswith(("resnet50", "siglip2full"))
     screening = not main  # these keep only what the statistics need
     if not screening:
         np.savez(f"{emb}/{name}.npz", img=img.astype(np.float16), txt=txt.astype(np.float16))

@@ -14,7 +14,7 @@ STD = (0.26862954, 0.26130258, 0.27577711)
 INIT_LOGIT_SCALE = 2.659  # ln(1 / 0.07), CLIP's own starting value
 
 
-TUNING = ("lora", "lora_vision", "projection", "full")
+TUNING = ("lora", "lora_vision", "projection", "full")  # and "full_image", SigLIP 2 only
 PROJECTIONS = ["visual_projection", "text_projection"]
 
 
@@ -30,9 +30,9 @@ def build_model(
 ):
     """The base model with the requested trainable part. Returns (model, logit_scale)."""
     if base_model == siglip.NAME:
-        if tune != "lora" or mlp or image_model:
-            raise ValueError("SigLIP 2 runs support tune=lora without lora_mlp and image_model only")
-        return siglip.build(device, rank, dropout, init_scale)
+        if tune not in ("lora", "full_image") or mlp or image_model:
+            raise ValueError("SigLIP 2 runs support tune=lora or full_image, without lora_mlp and image_model")
+        return siglip.build(device, rank, dropout, init_scale, tune)
     if base_model != BASE_MODEL:
         raise ValueError(base_model)
     if image_model in ("convnext", "resnet50"):
