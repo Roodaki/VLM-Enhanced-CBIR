@@ -79,3 +79,28 @@ if os.path.exists(file(FULL + "_0shot")):
     show("rule 3, no labels, photos only against untrained", none["photos only"], raw["photos only"])
     show("no labels, with captions at search time, against untrained with captions", none["similarities added"], raw["similarities added"])
     print(f"RULE 3: {'MET' if verdict(none['photos only'], raw['photos only']) == 1 else 'not met'}")
+
+# The two controls (rules 5 to 7 in CLAUDE.md, written before they were built).
+LABELLED, GUESSED = "fourwaylabelled_siglip2_qwen", "pseudo_siglip2_qwen"
+votes = {5: {}, 6: {}}
+for k in (4, 8):
+    tag = f"_{k}shot"
+    if not all(os.path.exists(file(r + tag)) for r in (LABELLED, GUESSED)):
+        print(f"controls with {k} labels per class: not finished")
+        continue
+    print(f"\n--- controls, {k} labels per class")
+    print(last_epoch(LABELLED + tag), "|", last_epoch(GUESSED + tag))
+    full, control, text = (system(r + tag, r + tag) for r in (FULL, CONTROL, LABELLED))
+    guessed = system(GUESSED + tag, RAW)  # untrained captions, if added at search time
+    rival = max((guessed, control), key=lambda s: s["photos only"][0].mean())
+    print("rival of rule 6:", "guessed labels" if rival is guessed else "labelled photos only")
+    show("rule 5, labelled photos only, captions against class numbers", text["photos only"], control["photos only"])
+    show("rule 6, all photos, captions against the rival", full["photos only"], rival["photos only"])
+    show("information: captions of all photos against captions of labelled photos", full["photos only"], text["photos only"])
+    show("information: guessed labels against labelled photos only", guessed["photos only"], control["photos only"])
+    show("information: rule 6 with captions at search time on both sides", full["similarities added"], guessed["similarities added"])
+    votes[5][k] = verdict(text["photos only"], control["photos only"])
+    votes[6][k] = verdict(full["photos only"], rival["photos only"])
+for rule, v in votes.items():
+    if len(v) == 2:
+        print(f"RULE {rule}: {'MET' if min(v.values()) == 1 else 'not met'} {v}")
