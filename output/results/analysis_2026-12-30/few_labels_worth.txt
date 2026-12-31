@@ -1,0 +1,2 @@
+4 labels per class with captions minus 8 without: 79.4 against 78.1, +1.34 [-0.40, +3.24], weights [1.0]
+8 labels per class with captions minus 16 without: 81.9 against 82.1, -0.11 [-1.86, +1.60], weights [1.0]
