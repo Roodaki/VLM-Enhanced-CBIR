@@ -1,0 +1,12 @@
+unicl_siglip2: not finished
+fourway_siglip2, photos only, against labels only: 92.9 against 92.0, +0.95 [+0.28, +1.67], weights [1.0]
+fourway_siglip2, captions only, against two-stage: 91.4 against 91.3, +0.07 [-0.30, +0.47], weights [1.0]
+fourway_siglip2, similarities added, against two-stage: 94.9 against 94.8, +0.10 [-0.26, +0.47], weights [0.5, 0.5]
+fourway_siglip2, vectors added, against two-stage: 95.1 against 95.1, -0.03 [-0.38, +0.32], weights [0.6, 0.4]
+fourway_siglip2, similarities added, against its own photos only: 94.9 against 92.9, +1.97 [+1.31, +2.76], weights [0.5, 0.5]
+fourway_siglip2, vectors added, against its own photos only: 95.1 against 92.9, +2.17 [+1.52, +2.93], weights [0.6, 0.4]
+RULE, fourway_siglip2 improves the photo side: MET
+
+fourwayid_siglip2: not finished
+photoonly_siglip2: not finished
+joint_siglip2: not finished
