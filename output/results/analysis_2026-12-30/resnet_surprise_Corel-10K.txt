@@ -1,0 +1,11 @@
+Corel-10K: photoonly_resnet50-1e-4, photos only 89.6, separate code 89.6
+thumbnail correlation with a training photo below 0.98: 999 of 1000 queries, ResNet 89.6, ours 88.2, photos only
+thumbnail correlation with a training photo below 0.95: 997 of 1000 queries, ResNet 89.6, ours 88.3, photos only
+thumbnail correlation with a training photo below 0.9: 988 of 1000 queries, ResNet 89.5, ours 88.3, photos only
+groups: ResNet better 48, ours better 36
+hardest quarter for ours: ResNet 78.7, ours 68.0; other groups: 93.2, 95.0
+largest leads of ResNet: [(72, 47), (89, 36), (1, 28), (8, 23), (44, 22), (82, 22), (13, 19), (57, 18)] of ours: [(54, 25), (29, 24), (51, 24), (60, 22), (70, 21), (61, 17), (63, 17), (90, 16)]
+ResNet photos + our captions, against ResNet photos only: 91.8 against 89.6, +2.27 [+1.19, +3.37], weights [0.5, 0.5]
+the same with captions of the wrong photos: 89.6 against 89.6, +0.00 [+0.00, +0.00], weights [1.0, 0.0]
+ResNet photos + our photos, against ResNet photos only: 93.1 against 89.6, +3.48 [+2.16, +4.80], weights [0.4, 0.6]
+both photo models + our captions, against both photo models: 93.2 against 93.1, +0.17 [-0.21, +0.54], weights [0.4, 0.4, 0.2]

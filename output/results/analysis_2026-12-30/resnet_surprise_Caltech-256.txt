@@ -1,0 +1,11 @@
+Caltech-256: classid_resnet50-1e-4, photos only 77.0, separate code 77.0
+thumbnail correlation with a training photo below 0.98: 2948 of 2971 queries, ResNet 76.8, ours 92.9, photos only
+thumbnail correlation with a training photo below 0.95: 2932 of 2971 queries, ResNet 76.7, ours 92.9, photos only
+thumbnail correlation with a training photo below 0.9: 2843 of 2971 queries, ResNet 76.2, ours 92.7, photos only
+groups: ResNet better 19, ours better 219
+hardest quarter for ours: ResNet 56.2, ours 75.6; other groups: 80.5, 97.8
+largest leads of ResNet: [(254, 27), (105, 15), (218, 14), (31, 11), (216, 8), (236, 8), (68, 6), (183, 5)] of ours: [(184, 80), (69, 77), (134, 72), (198, 69), (58, 67), (107, 66), (38, 62), (179, 61)]
+ResNet photos + our captions, against ResNet photos only: 93.7 against 77.0, +16.70 [+14.35, +19.13], weights [0.2, 0.8]
+the same with captions of the wrong photos: 77.0 against 77.0, +0.00 [+0.00, +0.00], weights [1.0, 0.0]
+ResNet photos + our photos, against ResNet photos only: 93.7 against 77.0, +16.73 [+14.51, +19.10], weights [0.2, 0.8]
+both photo models + our captions, against both photo models: 95.2 against 93.7, +1.55 [+0.98, +2.17], weights [0.1, 0.5, 0.4]

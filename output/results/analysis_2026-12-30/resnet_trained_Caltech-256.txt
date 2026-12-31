@@ -1,0 +1,9 @@
+learning rate 1e-4 (AT THE END OF THE RANGE: a better one may lie outside)
+classid_resnet50-1e-4, photos only: 77.0
+photoonly_resnet50-1e-4, photos only: 71.3
+ours, photos + captions, against classid_resnet50-1e-4 photos only: 94.9 against 77.0, +17.94 [+15.38, +20.58], weights [0.5, 0.5]
+RULE, our multimodal system beats this rival: MET
+Always report with it:
+ours, photos only, against the rival (not an effect of captions at search time): 92.9 against 77.0, +15.97 [+13.60, +18.48], weights [1.0]
+ours, photos + captions, against ours photos only (the part from captions): 94.9 against 92.9, +1.97 [+1.31, +2.76], weights [0.5, 0.5]
+ConvNeXt, trained: not finished on this dataset
