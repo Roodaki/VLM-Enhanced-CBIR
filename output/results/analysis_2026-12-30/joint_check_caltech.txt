@@ -7,6 +7,20 @@ fourway_siglip2, similarities added, against its own photos only: 94.9 against 9
 fourway_siglip2, vectors added, against its own photos only: 95.1 against 92.9, +2.17 [+1.52, +2.93], weights [0.6, 0.4]
 RULE, fourway_siglip2 improves the photo side: MET
 
-fourwayid_siglip2: not finished
+fourwayid_siglip2, photos only, against labels only: 92.6 against 92.0, +0.67 [+0.00, +1.31], weights [1.0]
+fourwayid_siglip2, captions only, against two-stage: 56.2 against 91.3, -35.12 [-37.49, -32.82], weights [1.0]
+fourwayid_siglip2, similarities added, against two-stage: 92.8 against 94.8, -1.97 [-2.83, -1.23], weights [0.8, 0.2]
+fourwayid_siglip2, vectors added, against two-stage: 93.8 against 95.1, -1.31 [-2.02, -0.73], weights [0.6, 0.4]
+fourwayid_siglip2, similarities added, against its own photos only: 92.8 against 92.6, +0.18 [-0.01, +0.39], weights [0.8, 0.2]
+fourwayid_siglip2, vectors added, against its own photos only: 93.8 against 92.6, +1.16 [+0.76, +1.63], weights [0.6, 0.4]
+RULE, fourwayid_siglip2 improves the photo side: MET
+
 photoonly_siglip2: not finished
 joint_siglip2: not finished
+captions against class texts in the same loss, photos only: 92.9 against 92.6, +0.28 [-0.26, +0.85], weights [1.0]
+RULE, captions in training improve the photo side: not met
+full joint loss, similarities added, against the best photos only without captions (fourwayid_siglip2): 94.9 against 92.6, +2.25 [+1.44, +3.18], weights [0.5, 0.5]
+full joint loss, vectors added, against the best photos only without captions (fourwayid_siglip2): 95.1 against 92.6, +2.45 [+1.61, +3.35], weights [0.6, 0.4]
+RULE, photos + captions beat the best photo-only training: MET (PROVISIONAL, photoonly_siglip2 not finished)
+both systems with captions at search time, similarities added, captions against class texts in training: 94.9 against 92.8, +2.07 [+1.31, +2.92], weights [0.5, 0.5]
+both systems with captions at search time, vectors added, captions against class texts in training: 95.1 against 93.8, +1.28 [+0.70, +1.92], weights [0.6, 0.4]

@@ -36,3 +36,5 @@ RULE, captions in training improve the photo side: not met
 full joint loss, similarities added, against the best photos only without captions (fourwayid_siglip2_qwen): 88.7 against 88.0, +0.70 [-0.37, +1.88], weights [0.8, 0.2]
 full joint loss, vectors added, against the best photos only without captions (fourwayid_siglip2_qwen): 88.8 against 88.0, +0.79 [-0.32, +1.95], weights [0.8, 0.2]
 RULE, photos + captions beat the best photo-only training: not met
+both systems with captions at search time, similarities added, captions against class texts in training: 88.7 against 88.3, +0.40 [-0.65, +1.53], weights [0.8, 0.2]
+both systems with captions at search time, vectors added, captions against class texts in training: 88.8 against 88.6, +0.19 [-0.78, +1.22], weights [0.8, 0.2]

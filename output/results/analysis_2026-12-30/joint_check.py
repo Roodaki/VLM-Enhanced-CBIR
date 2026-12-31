@@ -56,10 +56,14 @@ if done(FULL) and done(SAME_LOSS):
     d = (full["photos only"][0] - control["photos only"][0]).astype(float)
     met = d.mean() > 0.005 and bootstrap(d, y, 2000)[0] > 0
     print(f"RULE, captions in training improve the photo side: {'MET' if met else 'not met'}")
+    photo = {"classid_siglip2": base, SAME_LOSS: control}
     if done(PHOTO_LOSS):
-        photo = {"classid_siglip2": base, SAME_LOSS: control, PHOTO_LOSS: system(PHOTO_LOSS, PHOTO_LOSS)}
-        best = max(photo, key=lambda k: photo[k]["photos only"][0].mean())
-        for k in ("similarities added", "vectors added"):
-            show(f"full joint loss, {k}, against the best photos only without captions ({best})", full[k], photo[best]["photos only"])
-        d = (full["similarities added"][0] - photo[best]["photos only"][0]).astype(float)
-        print(f"RULE, photos + captions beat the best photo-only training: {'MET' if bootstrap(d, y, 2000)[0] > 0 else 'not met'}")
+        photo[PHOTO_LOSS] = system(PHOTO_LOSS, PHOTO_LOSS)
+    note = "" if done(PHOTO_LOSS) else f" (PROVISIONAL, {PHOTO_LOSS} not finished)"
+    best = max(photo, key=lambda k: photo[k]["photos only"][0].mean())
+    for k in ("similarities added", "vectors added"):
+        show(f"full joint loss, {k}, against the best photos only without captions ({best})", full[k], photo[best]["photos only"])
+    d = (full["similarities added"][0] - photo[best]["photos only"][0]).astype(float)
+    print(f"RULE, photos + captions beat the best photo-only training: {'MET' if bootstrap(d, y, 2000)[0] > 0 else 'not met'}{note}")
+    for k in ("similarities added", "vectors added"):  # for information, no rule
+        show(f"both systems with captions at search time, {k}, captions against class texts in training", full[k], control[k])
