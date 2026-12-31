@@ -1,0 +1,38 @@
+--- 4 labels per class
+fourway_siglip2_qwen_4shot: best epoch 79.4, last epoch 78.4 photos only | fourwayid_siglip2_qwen_4shot: best epoch 75.0, last epoch 68.4 photos only
+baseline: control
+rule 1, photos only, with against without captions in training: 79.4 against 75.0, +4.42 [+2.73, +6.16], weights [1.0]
+rule 2, with captions at search time (similarities added), against baseline photos only: 80.6 against 75.0, +5.62 [+3.74, +7.53], weights [0.8, 0.2]
+rule 2, with captions at search time (vectors added), against baseline photos only: 80.4 against 75.0, +5.48 [+3.59, +7.40], weights [0.7, 0.3]
+both sides with captions at search time, similarities added: 80.6 against 76.2, +4.39 [+2.75, +6.12], weights [0.8, 0.2]
+captions only, against untrained: 69.9 against 48.6, +21.26 [+18.30, +24.48], weights [1.0]
+
+--- 8 labels per class
+fourway_siglip2_qwen_8shot: best epoch 81.9, last epoch 81.9 photos only | fourwayid_siglip2_qwen_8shot: best epoch 78.1, last epoch 75.5 photos only
+baseline: control
+rule 1, photos only, with against without captions in training: 81.9 against 78.1, +3.88 [+2.20, +5.68], weights [1.0]
+rule 2, with captions at search time (similarities added), against baseline photos only: 82.5 against 78.1, +4.46 [+2.74, +6.26], weights [0.8, 0.2]
+rule 2, with captions at search time (vectors added), against baseline photos only: 82.7 against 78.1, +4.61 [+2.86, +6.42], weights [0.8, 0.2]
+both sides with captions at search time, similarities added: 82.5 against 79.1, +3.46 [+1.93, +5.04], weights [0.8, 0.2]
+captions only, against untrained: 70.9 against 48.6, +22.25 [+19.13, +25.56], weights [1.0]
+
+--- 16 labels per class
+fourway_siglip2_qwen_16shot: best epoch 83.6, last epoch 83.6 photos only | fourwayid_siglip2_qwen_16shot: best epoch 82.1, last epoch 81.4 photos only
+baseline: control
+rule 1, photos only, with against without captions in training: 83.6 against 82.1, +1.53 [-0.27, +3.21], weights [1.0]
+rule 2, with captions at search time (similarities added), against baseline photos only: 84.0 against 82.1, +1.95 [+0.03, +3.73], weights [0.8, 0.2]
+rule 2, with captions at search time (vectors added), against baseline photos only: 83.8 against 82.1, +1.79 [-0.11, +3.56], weights [0.8, 0.2]
+both sides with captions at search time, similarities added: 84.0 against 82.9, +1.13 [-0.57, +2.70], weights [0.8, 0.2]
+captions only, against untrained: 71.4 against 48.6, +22.80 [+19.73, +26.04], weights [1.0]
+
+--- all labels per class
+fourway_siglip2_qwen: best epoch 88.2, last epoch 88.2 photos only | fourwayid_siglip2_qwen: best epoch 88.0, last epoch 88.0 photos only
+baseline: control
+rule 1, photos only, with against without captions in training: 88.2 against 88.0, +0.21 [-0.81, +1.26], weights [1.0]
+rule 2, with captions at search time (similarities added), against baseline photos only: 88.7 against 88.0, +0.70 [-0.37, +1.88], weights [0.8, 0.2]
+rule 2, with captions at search time (vectors added), against baseline photos only: 88.8 against 88.0, +0.79 [-0.32, +1.95], weights [0.8, 0.2]
+both sides with captions at search time, similarities added: 88.7 against 88.3, +0.41 [-0.64, +1.55], weights [0.8, 0.2]
+captions only, against untrained: 75.0 against 48.6, +26.38 [+23.01, +29.95], weights [1.0]
+
+RULE 1: MET {4: 1, 8: 1, 16: 0}
+RULE 2: MET {4: 1, 8: 1, 16: 1}
