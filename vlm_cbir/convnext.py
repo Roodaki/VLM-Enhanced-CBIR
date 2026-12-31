@@ -20,19 +20,27 @@ MEAN, STD = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
 
 class ConvNextWithText(torch.nn.Module):
     mean, std = MEAN, STD
+    image_adapters = r"image\..*\.mlp\.fc[12]|"  # LoRA layers of the photo side; "" if none
 
     def __init__(self, clip_name):
         super().__init__()
-        self.image = timm.create_model(NAME, pretrained=False, num_classes=0)
-        weights = load_file(hf_hub_download(f"timm/{NAME}", "model.safetensors", revision=REVISION))
-        left = self.image.load_state_dict(weights, strict=False)
-        if left.missing_keys or any("head.fc" not in k for k in left.unexpected_keys):
-            raise RuntimeError(f"ConvNeXt weights do not fit: {left}")
+        self.image = self.load_image()
         clip = CLIPModel.from_pretrained(clip_name)
         self.text_model, self.text_projection = clip.text_model, clip.text_projection
         self.logit_scale = clip.logit_scale
         self.to_image = torch.nn.Linear(self.text_projection.out_features, self.image.num_features, bias=False)
         torch.nn.init.orthogonal_(self.to_image.weight)
+
+    def load_image(self):
+        image = timm.create_model(NAME, pretrained=False, num_classes=0)
+        weights = load_file(hf_hub_download(f"timm/{NAME}", "model.safetensors", revision=REVISION))
+        left = image.load_state_dict(weights, strict=False)
+        if left.missing_keys or any("head.fc" not in k for k in left.unexpected_keys):
+            raise RuntimeError(f"ConvNeXt weights do not fit: {left}")
+        return image
+
+    def blocks(self):
+        return [b for stage in self.image.stages for b in stage.blocks]
 
     def get_image_features(self, pixel_values):
         return self.image(pixel_values)
@@ -44,27 +52,32 @@ class ConvNextWithText(torch.nn.Module):
     def save_memory(self):
         """Recompute each block in the backward pass. timm's own switch uses the older kind of
         checkpointing, which gives no gradient to the first blocks when their input needs none."""
-        for block in (b for stage in self.image.stages for b in stage.blocks):
+        for block in self.blocks():
             plain = block.forward
             block.forward = lambda x, f=plain: (
                 checkpoint(f, x, use_reentrant=False) if torch.is_grad_enabled() else f(x)
             )
 
 
-def build(device, clip_name, rank, dropout, init_scale):
-    """Return (model, logit_scale). Trained: LoRA on both sides, the new layer, the temperature."""
-    model = ConvNextWithText(clip_name)
+def build(device, clip_name, rank, dropout, init_scale, kind=ConvNextWithText):
+    """Return (model, logit_scale). Trained: LoRA on both sides, the new layer, the temperature.
+
+    A kind without image_adapters has its whole photo side trained instead.
+    """
+    model = kind(clip_name)
     model.save_memory()
     config = LoraConfig(
         r=rank,
         lora_alpha=rank,
         lora_dropout=dropout,
         bias="none",
-        target_modules=r"image\..*\.mlp\.fc[12]|text_model\..*\.(q_proj|k_proj|v_proj|out_proj)|text_projection",
+        target_modules=kind.image_adapters + r"text_model\..*\.(q_proj|k_proj|v_proj|out_proj)|text_projection",
     )
     model = get_peft_model(model, config).to(device)
     base = model.base_model.model
     base.to_image.weight.requires_grad = True
+    if not kind.image_adapters:
+        base.image.requires_grad_(True)
     base.logit_scale.requires_grad = True
     with torch.no_grad():
         base.logit_scale.fill_(init_scale)

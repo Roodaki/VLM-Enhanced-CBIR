@@ -35,12 +35,14 @@ def build_model(
         return siglip.build(device, rank, dropout, init_scale)
     if base_model != BASE_MODEL:
         raise ValueError(base_model)
-    if image_model == "convnext":
+    if image_model in ("convnext", "resnet50"):
         if tune != "lora" or mlp:
-            raise ValueError("ConvNeXt runs support tune=lora without lora_mlp only")
-        from .convnext import build
+            raise ValueError(f"{image_model} runs support tune=lora without lora_mlp only")
+        from .convnext import ConvNextWithText, build
+        from .resnet import ResNetWithText
 
-        return build(device, BASE_MODEL, rank, dropout, init_scale)
+        kind = ConvNextWithText if image_model == "convnext" else ResNetWithText
+        return build(device, BASE_MODEL, rank, dropout, init_scale, kind)
     if image_model is not None:
         raise ValueError(image_model)
     model = CLIPModel.from_pretrained(BASE_MODEL)

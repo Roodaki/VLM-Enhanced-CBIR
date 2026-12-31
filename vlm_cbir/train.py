@@ -71,9 +71,9 @@ CONFIG = dict(
     augment=False,
     init_scale=INIT_LOGIT_SCALE,
     proxy_lr=None,  # learning rate of the class vectors in "proxy"; None: same as lr
-    image_model=None,  # None: CLIP's own image encoder; "convnext": see convnext.py
+    image_model=None,  # None: CLIP's own image encoder; "convnext" or "resnet50": see convnext.py, resnet.py
     shots=None,  # labelled training photos per class; None: all, 0: none. Set with --shots
-    new_lr=None,  # learning rate of the new caption layer of "convnext"; None: same as lr
+    new_lr=None,  # learning rate of the new caption layer of these two; None: same as lr
 )
 
 
@@ -371,7 +371,8 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
 
     emb = f"output/embeddings/{dataset}"
     os.makedirs(emb, exist_ok=True)
-    screening = tag not in ("", "tuned", "convnext", "siglip2")  # these keep only what the statistics need
+    main = tag in ("", "tuned", "convnext", "siglip2") or tag.startswith("resnet50")
+    screening = not main  # these keep only what the statistics need
     if not screening:
         np.savez(f"{emb}/{name}.npz", img=img.astype(np.float16), txt=txt.astype(np.float16))
     np.savez_compressed(f"{emb}/{name}_per_query.npz", test=split["test"], **per_query)

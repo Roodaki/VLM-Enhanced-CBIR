@@ -59,6 +59,14 @@ T train --dataset Caltech-256 --objective zeroshot classid twostage fourway four
 T train --dataset Corel-10K --objective zeroshot --captions qwen $SIGLIP2
 T train --dataset Corel-10K --objective fourway fourwayid --shots 8 4 16 --captions qwen $SIGLIP2
 T train --dataset Corel-10K --objective fourway --shots 0 --captions qwen $SIGLIP2
+# ResNet-50, the classic photo-only rival (vlm_cbir/resnet.py), with the labels and losses of the
+# others. Its learning rate is the best of three on Corel-10K validation, photos only.
+RESNET() { echo "--tag resnet50-$1 --set image_model=resnet50 new_lr=0.001 lr=$1"; }
+for lr in 1e-4 3e-4 1e-3; do T train --dataset Corel-10K --objective classid $(RESNET $lr); done
+LR=$(python -m vlm_cbir.best_lr Corel-10K classid resnet50 1e-4)
+echo "RESNET learning rate $LR"
+T train --dataset Corel-10K --objective photoonly $(RESNET $LR)
+T train --dataset Caltech-256 --objective classid photoonly $(RESNET $LR)
 T train --dataset Caltech-256 --objective classid twostage $CONVNEXT
 T train --dataset Caltech-256 --objective photoonly $SIGLIP2  # the second control of "fourway"
 T train --dataset Corel-10K --objective joint --captions qwen $SIGLIP2  # repeated with the new captions
