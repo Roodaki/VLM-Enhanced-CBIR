@@ -36,3 +36,9 @@ captions only, against untrained: 75.0 against 48.6, +26.38 [+23.01, +29.95], we
 
 RULE 1: MET {4: 1, 8: 1, 16: 0}
 RULE 2: MET {4: 1, 8: 1, 16: 1}
+fourway_siglip2_qwen_0shot: best epoch 72.3, last epoch 64.2 photos only
+rule 3, no labels, photos only against untrained: 72.3 against 66.5, +5.83 [+4.26, +7.39], weights [1.0]
+no labels, with captions at search time, against untrained with captions: 73.3 against 68.2, +5.03 [+3.70, +6.41], weights [0.8, 0.2]
+RULE 3: MET
+controls with 4 labels per class: not finished
+controls with 8 labels per class: not finished
