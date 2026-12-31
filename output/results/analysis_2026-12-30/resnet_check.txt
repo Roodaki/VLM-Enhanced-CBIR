@@ -1,0 +1,17 @@
+Corel-10K, validation, mAP. ResNet-50 frozen, photos only: 48.9
+CLIP frozen, photos only: 63.4, minus ResNet-50 +14.42 [+11.09, +17.70]
+CLIP trained, photos only: 83.0, minus ResNet-50 +34.09 [+30.25, +38.00]
+SigLIP2 frozen, photos only: 66.5, minus ResNet-50 +17.56 [+14.58, +20.79]
+SigLIP2 trained, photos only: 85.0, minus ResNet-50 +36.07 [+31.98, +40.23]
+DINOv2 frozen, photos only: 70.4, minus ResNet-50 +21.44 [+17.94, +24.98]
+ConvNeXt frozen, photos only: 74.4, minus ResNet-50 +25.46 [+22.37, +28.61]
+ConvNeXt trained, photos only: 87.6, minus ResNet-50 +38.64 [+34.63, +42.68]
+CLIP trained + CLIP two-stage captions: 86.2, minus ResNet-50 +37.22 [+33.39, +41.04]
+SigLIP2 trained + SigLIP2 two-stage captions: 86.8, minus ResNet-50 +37.88 [+33.90, +41.85]
+ConvNeXt trained + ConvNeXt two-stage captions: 89.4, minus ResNet-50 +40.44 [+36.35, +44.62]
+Caltech-256, validation, mAP. ResNet-50 frozen, photos only: 51.7
+SigLIP2 frozen, photos only: 74.2, minus ResNet-50 +22.43 [+19.17, +26.00]
+SigLIP2 trained, photos only: 92.0, minus ResNet-50 +40.24 [+36.23, +44.39]
+DINOv2 frozen, photos only: 80.9, minus ResNet-50 +29.15 [+24.70, +33.46]
+ConvNeXt frozen, photos only: 83.9, minus ResNet-50 +32.17 [+28.74, +35.56]
+SigLIP2 trained + SigLIP2 two-stage captions: 94.8, minus ResNet-50 +43.06 [+38.78, +47.31]
