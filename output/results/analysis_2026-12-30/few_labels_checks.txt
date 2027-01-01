@@ -1,0 +1,14 @@
+
+--- 4 labels per class
+pseudo: 80.1, separate code 80.1; without the 12 queries that have a near-identical training photo 80.2
+fourwayguessed: 82.8, separate code 82.8; without the 12 queries that have a near-identical training photo 82.8
+groups better 51, worse 34, equal 15
+captions at search time, against its own photos only: 84.3 against 82.8, +1.45 [+0.68, +2.21], weights [0.7, 0.3]
+the same with captions of the wrong photos: 82.8 against 82.8, +0.00 [+0.00, +0.00], weights [1.0, 0.0]
+
+--- 8 labels per class
+pseudo: 81.5, separate code 81.5; without the 12 queries that have a near-identical training photo 81.5
+fourwayguessed: 83.4, separate code 83.4; without the 12 queries that have a near-identical training photo 83.4
+groups better 63, worse 24, equal 13
+captions at search time, against its own photos only: 84.7 against 83.4, +1.30 [+0.52, +2.08], weights [0.7, 0.3]
+the same with captions of the wrong photos: 83.4 against 83.4, +0.00 [+0.00, +0.00], weights [1.0, 0.0]
