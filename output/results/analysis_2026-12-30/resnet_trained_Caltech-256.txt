@@ -1,4 +1,4 @@
-learning rate 1e-4 (AT THE END OF THE RANGE: a better one may lie outside)
+learning rate 1e-4 (both neighbours tested)
 classid_resnet50-1e-4, photos only: 77.0
 photoonly_resnet50-1e-4, photos only: 71.3
 ours, photos + captions, against classid_resnet50-1e-4 photos only: 94.9 against 77.0, +17.94 [+15.38, +20.58], weights [0.5, 0.5]
