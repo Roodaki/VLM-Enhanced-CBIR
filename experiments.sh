@@ -100,6 +100,14 @@ T train --dataset Caltech-256 --objective classid twostage fourwayid fourway $(S
 T train --dataset Caltech-256 --objective classid photoonly $(RESNET $LR)
 T train --dataset Caltech-256 --objective classid twostage $CONVNEXT
 T train --dataset Caltech-256 --objective photoonly $SIGLIP2  # the second control of "fourway"
+# Few labels again, now with the whole image side trained: does the gain of captions on top of guessed
+# labels survive? "fourwayid" first, it guesses the labels. Rules 10 to 13 in few_labels_full.py.
+T train --dataset Corel-10K --objective fourwayid pseudo fourwayguessed fourwaylabelled fourway --shots 4 8 --captions qwen $(SIGLIP2FULL $FULL)
+# Two more seeds of the main comparison on Caltech-256. Rules 14 to 16 in seeds_caltech.py.
+for s in 1 2; do
+  T train --dataset Caltech-256 --objective fourway fourwayid --seed $s $(SIGLIP2FULL $FULL)
+  T train --dataset Caltech-256 --objective fourwayid --seed $s $SIGLIP2  # strongest photo-only training at seed 0
+done
 T train --dataset Corel-10K --objective joint --captions qwen $SIGLIP2  # repeated with the new captions
 T train --dataset Corel-10K-unseen --objective classid $SIGLIP2  # secondary: new classes
 T train --dataset Corel-10K-unseen --objective twostage joint --captions qwen $SIGLIP2
