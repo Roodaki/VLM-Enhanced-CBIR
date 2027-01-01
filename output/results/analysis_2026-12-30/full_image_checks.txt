@@ -1,0 +1,13 @@
+LoRA, labels only: 85.0, separate code 85.0; without queries that have a near-identical training photo (12 of 1000) 85.0; 25 groups hardest for ResNet 68.8, others 90.4; groups above 99: 24
+whole side, labels only: 93.2, separate code 93.2; without queries that have a near-identical training photo (12 of 1000) 93.1; 25 groups hardest for ResNet 83.3, others 96.5; groups above 99: 51
+whole side, class texts: 94.6, separate code 94.6; without queries that have a near-identical training photo (12 of 1000) 94.6; 25 groups hardest for ResNet 85.4, others 97.7; groups above 99: 59
+whole side, captions: 95.0, separate code 95.0; without queries that have a near-identical training photo (12 of 1000) 95.0; 25 groups hardest for ResNet 84.2, others 98.6; groups above 99: 64
+ResNet-50: 89.6, separate code 89.6; without queries that have a near-identical training photo (12 of 1000) 89.5; 25 groups hardest for ResNet 70.1, others 96.1; groups above 99: 40
+
+Do captions still add? (similarities added)
+whole side, class texts + captions of the joint run, against its photos only: 94.9 against 94.6, +0.23 [-0.20, +0.70], weights [0.6, 0.4]
+the same with captions of the wrong photos: 94.6 against 94.6, +0.00 [+0.00, +0.00], weights [1.0, 0.0]
+whole side, labels only + captions of the joint run, against its photos only: 94.3 against 93.2, +1.16 [+0.53, +1.82], weights [0.6, 0.4]
+the same with captions of the wrong photos: 93.2 against 93.2, +0.00 [+0.00, +0.00], weights [1.0, 0.0]
+class texts + ResNet photos, against its photos only: 95.2 against 94.6, +0.60 [+0.08, +1.17], weights [0.6, 0.4]
+both + captions, against both: 95.6 against 95.2, +0.35 [-0.06, +0.80], weights [0.4, 0.3, 0.3]

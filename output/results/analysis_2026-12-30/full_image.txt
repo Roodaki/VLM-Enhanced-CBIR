@@ -1,0 +1,23 @@
+siglip2full: learning rate 3e-5 (both neighbours tested)
+labels only, photos only, whole image side against LoRA: 93.2 against 85.0, +8.17 [+5.68, +10.84], weights [1.0]
+RULE 1, training the whole image side is better: MET
+
+fourwayid_siglip2full-3e-5_qwen, photos only, against LoRA: 94.6 against 88.0, +6.60 [+4.42, +9.12], weights [1.0]
+fourway_siglip2full-3e-5_qwen, photos only, against LoRA: 95.0 against 88.2, +6.74 [+4.36, +9.42], weights [1.0]
+resnet50: learning rate 1e-4 (PROVISIONAL, its neighbour 3e-5 is not tested)
+photos + captions, against photoonly_resnet50-1e-4 photos only: 95.3 against 89.6, +5.75 [+3.88, +7.73], weights [0.7, 0.3]
+the same, ours with photos only: 95.0 against 89.6, +5.41 [+3.48, +7.40], weights [1.0]
+RULE 2 (second try), our multimodal system beats the trained ResNet-50: MET
+
+captions against class texts in the same loss, photos only: 95.0 against 94.6, +0.35 [-1.09, +1.73], weights [1.0]
+RULE 3, captions in training improve the photo side: not met
+
+photos + captions (similarities added), against the best photo-only training: 95.3 against 94.6, +0.68 [-0.63, +1.97], weights [0.7, 0.3]
+photos + captions (vectors added), against the best photo-only training: 95.5 against 94.6, +0.85 [-0.42, +2.09], weights [0.7, 0.3]
+RULE 4, captions at search time, joint training: not met
+
+joint training, photos + captions, against its own photos only: 95.3 against 95.0, +0.34 [-0.09, +0.86], weights [0.7, 0.3]
+two-stage, similarities added, against its photos only: 94.0 against 93.2, +0.86 [+0.32, +1.42], weights [0.7, 0.3]
+two-stage, vectors added, against its photos only: 94.2 against 93.2, +1.01 [+0.46, +1.58], weights [0.7, 0.3]
+RULE 4, captions at search time, two-stage: MET
+
