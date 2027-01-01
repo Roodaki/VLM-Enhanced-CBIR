@@ -87,6 +87,9 @@ search siglip2full SIGLIP2FULL 3e-5
 FULL=$(python -m vlm_cbir.best_lr Corel-10K classid siglip2full 3e-5)
 echo "SIGLIP2FULL learning rate $FULL"
 T train --dataset Corel-10K --objective fourwayid fourway twostage --captions qwen $(SIGLIP2FULL $FULL)
+# Rule 6 was not met: guessed labels did as well as captions. Do captions add to guessed labels?
+# "fourwayguessed" is "pseudo" with captions instead of "class N" as text.
+T train --dataset Corel-10K --objective fourwayguessed --shots 4 8 --captions qwen $SIGLIP2
 search resnet50 RESNET 1e-4
 LR=$(python -m vlm_cbir.best_lr Corel-10K classid resnet50 1e-4)
 echo "RESNET final learning rate $LR"  # the runs below are skipped if the rate did not change

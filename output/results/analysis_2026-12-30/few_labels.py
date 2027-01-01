@@ -104,3 +104,27 @@ for k in (4, 8):
 for rule, v in votes.items():
     if len(v) == 2:
         print(f"RULE {rule}: {'MET' if min(v.values()) == 1 else 'not met'} {v}")
+
+# Guessed labels and captions together (rules 8 and 9 in CLAUDE.md, written before it was built).
+TOGETHER = "fourwayguessed_siglip2_qwen"
+votes = {8: {}, 9: {}}
+for k in (4, 8):
+    tag = f"_{k}shot"
+    if not os.path.exists(file(TOGETHER + tag)):
+        print(f"guessed labels and captions together, {k} labels per class: not finished")
+        continue
+    print(f"\n--- guessed labels and captions together, {k} labels per class")
+    print(last_epoch(TOGETHER + tag), "|", last_epoch(GUESSED + tag))
+    both, full = (system(r + tag, r + tag) for r in (TOGETHER, FULL))
+    guessed = system(GUESSED + tag, RAW)
+    show("rule 8, photos only, against guessed labels without captions", both["photos only"], guessed["photos only"])
+    for way in ("similarities added", "vectors added"):
+        show(f"rule 9, with captions at search time ({way}), against guessed labels photos only", both[way], guessed["photos only"])
+    show("with captions at search time on both sides, similarities added", both["similarities added"], guessed["similarities added"])
+    show("information: photos only, against captions without guessed labels", both["photos only"], full["photos only"])
+    votes[8][k] = verdict(both["photos only"], guessed["photos only"])
+    lead = (both["similarities added"][0] - guessed["photos only"][0]).astype(float)
+    votes[9][k] = int(bootstrap(lead, y, 2000)[0] > 0)
+for rule, v in votes.items():
+    if len(v) == 2:
+        print(f"RULE {rule}: {'MET' if min(v.values()) == 1 else 'not met'} {v}")

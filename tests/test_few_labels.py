@@ -115,8 +115,20 @@ def test_guesses_replace_the_hidden_labels(small):
     assert (guessed[rest] != small.y[rest]).all() and (guessed[labelled] == small.y[labelled]).all()
 
 
+def test_guessed_labels_with_captions(small):
+    """Only the text differs from "pseudo"; the small model gives both the same text."""
+    _, labelled, rest = train.hide_labels(small.y, small.split["train"], 4, 0)
+    teacher = np.eye(4, dtype=np.float32)[small.y]
+    teacher[rest] = np.roll(teacher[rest], 1, axis=1)  # wrong guesses, so true labels would show
+    both = small("fourwayguessed", 4, teacher=teacher)
+    assert both == small("pseudo", 4, teacher=teacher)
+    assert both[0] != small("fourway", 4)[0]
+    items = data.Items(["a"] * 120, small.y, [f"caption {i}" for i in range(120)])
+    assert train.training_texts("fourwayguessed", items, small.split, 0, small.y) == list(items.captions)
+
+
 def test_no_labels(small):
     assert small("fourway", 0)[0] != small("fourway", 4)[0]
-    for objective, shots in (("fourwayid", 0), ("unicl", 4), ("pseudo", 0), ("pseudo", None), ("fourwaylabelled", None)):
+    for objective, shots in (("fourwayid", 0), ("unicl", 4), ("pseudo", 0), ("pseudo", None), ("fourwayguessed", 0), ("fourwayguessed", None), ("fourwaylabelled", None)):
         with pytest.raises(ValueError):
             small(objective, shots)

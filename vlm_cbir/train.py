@@ -15,9 +15,10 @@ Objectives
 With --shots K only K training photos per class keep their label. "fourway" then fills half of each
 batch with labelled photos and half with unlabelled ones, which match nothing but their own caption,
 as in UniCL. "fourwayid" and "photoonly" have no captions and can use the labelled photos only.
-Two more controls exist only with --shots:
+Three more exist only with --shots:
   fourwaylabelled: "fourway" on the labelled photos and their captions only
   pseudo   : "fourwayid" on all photos; the finished "fourwayid" run guesses the missing labels
+  fourwayguessed : "pseudo" with captions as text, so labels are guessed and captions are used
 All objectives share one schedule. The epoch with the best image-only mAP on the
 validation images is kept.
 
@@ -53,8 +54,9 @@ from .model import (
     tokenize,
 )
 
-OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint", "twostage", "fourway", "fourwayid", "photoonly", "fourwaylabelled", "pseudo")
-FEW_LABELS_ONLY = ("fourwaylabelled", "pseudo")
+OBJECTIVES = ("zeroshot", "infonce", "unicl", "proxy", "classid", "shuffled", "twopart", "joint", "twostage", "fourway", "fourwayid", "photoonly", "fourwaylabelled", "pseudo", "fourwayguessed")
+GUESSING = ("pseudo", "fourwayguessed")
+FEW_LABELS_ONLY = ("fourwaylabelled", *GUESSING)
 RESULT_DIR = "output/results/v2_clean_split"
 CHECKPOINT_DIR = "output/checkpoints"
 LARGE_CHECKPOINT_EVERY = 5  # epochs, for more than 20 M trained parameters
@@ -133,7 +135,7 @@ def guess_labels(x, known, labelled, unlabelled):
 
 
 def finished_photos(dataset, name):
-    """Image embeddings of a finished run: classid for "twostage", fourwayid for "pseudo"."""
+    """Image embeddings of a finished run: classid for "twostage", fourwayid for GUESSING."""
     x = np.load(f"output/embeddings/{dataset}/{name}.npz")["img"].astype(np.float32)
     return x / np.linalg.norm(x, axis=1, keepdims=True)
 
@@ -158,7 +160,7 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
 
     fixed: image embeddings of a finished image encoder. Then only the text encoder learns, and
     the epoch is chosen by text-only instead of image-only validation mAP.
-    teacher: image embeddings of the model that guesses the missing labels for "pseudo".
+    teacher: image embeddings of the model that guesses the missing labels for GUESSING.
     """
     train, val = split["train"], split["val"]
     visible = items.labels
@@ -169,7 +171,7 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
         if objective not in allowed or (objective != "fourway" and not cfg["shots"]):
             raise ValueError(f"{objective} cannot train with {cfg['shots']} labelled photos per class")
         visible, labelled, unlabelled = hide_labels(items.labels, train, cfg["shots"], seed)
-        if objective == "pseudo":
+        if objective in GUESSING:
             visible = guess_labels(teacher, visible, labelled, unlabelled)
             right = (visible[unlabelled] == items.labels[unlabelled]).mean()  # reported, never used
             print(f"{100 * right:.1f}% of the guessed labels are right", flush=True)
@@ -261,7 +263,7 @@ def fit(model, scale, objective, images, items, split, seed, cfg, device, checkp
                 loss = infonce_loss(img, txt, scale)
             elif objective == "photoonly":
                 loss = same_side_loss(img, y, scale)
-            elif objective in ("fourway", "fourwayid", "fourwaylabelled", "pseudo"):
+            elif objective in ("fourway", "fourwayid", *FEW_LABELS_ONLY):
                 loss = four_way_loss(img, txt, y, scale)
             else:
                 loss = unicl_loss(img, txt, y, scale)
@@ -389,8 +391,8 @@ def run(dataset, objective, seed, cfg=CONFIG, result_dir=RESULT_DIR, force=False
     fixed = teacher = None
     if objective == "twostage":
         fixed = finished_photos(dataset, "_".join(filter(None, ["classid", tag])) + f"_seed{seed}")
-    if objective == "pseudo":
-        teacher = finished_photos(dataset, name.replace("pseudo", "fourwayid", 1))
+    if objective in GUESSING:
+        teacher = finished_photos(dataset, name.replace(objective, "fourwayid", 1))
     checkpoint = f"{CHECKPOINT_DIR}/{dataset}/{name}.pt"
     if objective != "zeroshot":
         used = {k: v for k, v in cfg.items() if v is not None}
