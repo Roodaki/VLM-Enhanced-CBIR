@@ -94,6 +94,9 @@ search resnet50 RESNET 1e-4
 LR=$(python -m vlm_cbir.best_lr Corel-10K classid resnet50 1e-4)
 echo "RESNET final learning rate $LR"  # the runs below are skipped if the rate did not change
 T train --dataset Corel-10K --objective photoonly $(RESNET $LR)
+# The whole image side beat LoRA on Corel-10K, and captions then added nothing that could be shown.
+# Do the caption gains on Caltech-256 survive the same change? Same rate, no new search.
+T train --dataset Caltech-256 --objective classid twostage fourwayid fourway $(SIGLIP2FULL $FULL)
 T train --dataset Caltech-256 --objective classid photoonly $(RESNET $LR)
 T train --dataset Caltech-256 --objective classid twostage $CONVNEXT
 T train --dataset Caltech-256 --objective photoonly $SIGLIP2  # the second control of "fourway"
