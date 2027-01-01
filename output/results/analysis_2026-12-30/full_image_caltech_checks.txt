@@ -10,3 +10,18 @@ the same with captions of the wrong photos: 92.0 against 92.0, +0.00 [+0.00, +0.
 groups better 137, worse 40, equal 79; every group counted the same: +3.24
 
 photos + captions, whole side against LoRA: 94.8 against 94.8, +0.03 [-0.60, +0.65], weights [0.4, 0.6]
+
+=== joint training (fourway), whole side
+fourway_siglip2full-3e-5, photos only: 93.4, separate code 93.4; every group counted the same 92.9
+fourwayid_siglip2full-3e-5, photos only: 92.0, separate code 92.0; every group counted the same 91.2
+fourway_siglip2, photos only: 92.9, separate code 92.9; every group counted the same 92.2
+fourwayid_siglip2, photos only: 92.6, separate code 92.6; every group counted the same 91.9
+photos + captions at the fixed weight 0.5, separate code 95.7; captions only 91.4
+photos + captions, against the strongest photo-only training: 95.7 against 92.6, +3.03 [+2.04, +4.12], weights [0.5, 0.5]
+captions of the wrong photos, against its own photos only: 93.4 against 93.4, +0.00 [+0.00, +0.00], weights [1.0, 0.0]
+photos only, trained with captions, against the strongest photo-only training (LoRA, class texts): 93.4 against 92.6, +0.72 [-0.37, +1.81], weights [1.0]
+LoRA, photos only, trained with captions against class texts: 92.9 against 92.6, +0.28 [-0.26, +0.85], weights [1.0]
+captions in training (rule 4): groups better 93, worse 56, equal 107; every group counted the same +1.67
+whole system (rule 3): groups better 131, worse 37, equal 88; every group counted the same +3.40
+joint training against two-stage, both with captions: 95.7 against 94.8, +0.85 [+0.31, +1.46], weights [0.5, 0.5]
+captions at search time on both sides, trained with captions against class texts: 95.7 against 92.6, +3.05 [+2.13, +3.99], weights [0.5, 0.5]

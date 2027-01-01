@@ -6,6 +6,16 @@ two-stage, vectors added, against its photos only: 95.2 against 91.6, +3.57 [+2.
 RULE 2, captions help the same model: MET
 
 photo-only training classid_siglip2full-3e-5: 91.6
+photo-only training fourwayid_siglip2full-3e-5: 92.0
 photo-only training classid_siglip2: 92.0
 photo-only training fourwayid_siglip2: 92.6
 for information, two-stage with captions against fourwayid_siglip2 photos only: 94.8 against 92.6, +2.18 [+1.21, +3.26], weights [0.4, 0.6]
+joint training, photos + captions (similarities added), against fourwayid_siglip2 photos only: 95.7 against 92.6, +3.03 [+2.04, +4.12], weights [0.5, 0.5]
+joint training, vectors added, against fourwayid_siglip2 photos only: 96.0 against 92.6, +3.38 [+2.36, +4.48], weights [0.5, 0.5]
+RULE 3, photos + captions beat the best photo-only training (PROVISIONAL, not finished: photoonly_siglip2): MET
+
+for information, joint training with captions against its own photos only: 95.7 against 93.4, +2.32 [+1.62, +3.09], weights [0.5, 0.5]
+for information, joint training, photos only, against LoRA: 93.4 against 92.9, +0.44 [-0.59, +1.52], weights [1.0]
+captions against class texts in the same loss, photos only: 93.4 against 92.0, +1.39 [+0.44, +2.35], weights [1.0]
+RULE 4, captions in training improve the photo side: MET
+
