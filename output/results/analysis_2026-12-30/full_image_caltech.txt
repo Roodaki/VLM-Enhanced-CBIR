@@ -1,0 +1,11 @@
+labels only, photos only, whole image side against LoRA: 91.6 against 92.0, -0.34 [-1.42, +0.75], weights [1.0]
+RULE 1, training the whole image side is better: not met
+
+two-stage, photos + captions (similarities added), against its photos only: 94.8 against 91.6, +3.19 [+2.24, +4.19], weights [0.4, 0.6]
+two-stage, vectors added, against its photos only: 95.2 against 91.6, +3.57 [+2.66, +4.56], weights [0.5, 0.5]
+RULE 2, captions help the same model: MET
+
+photo-only training classid_siglip2full-3e-5: 91.6
+photo-only training classid_siglip2: 92.0
+photo-only training fourwayid_siglip2: 92.6
+for information, two-stage with captions against fourwayid_siglip2 photos only: 94.8 against 92.6, +2.18 [+1.21, +3.26], weights [0.4, 0.6]
