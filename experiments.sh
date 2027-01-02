@@ -109,6 +109,11 @@ for s in 1 2; do
   T train --dataset Caltech-256 --objective fourway fourwayid --seed $s $(SIGLIP2FULL $FULL)
   T train --dataset Caltech-256 --objective fourwayid photoonly --seed $s $SIGLIP2  # the two strongest photo-only trainings at seed 0
 done
+# Rules 11 to 13 were met: captions add to guessed labels. Repeat with two more seeds, which also draw other
+# labelled photos, and on Caltech-256. Rules 17 to 21 in few_labels_repeat.py.
+T train --dataset Corel-10K --objective fourwayid pseudo fourwayguessed --shots 4 8 --seed 1 2 --captions qwen $(SIGLIP2FULL $FULL)
+T train --dataset Caltech-256 --objective fourwayid pseudo fourwayguessed --shots 4 8 $(SIGLIP2FULL $FULL)
+T train --dataset Caltech-256 --objective fourwayid pseudo --shots 4 8 $SIGLIP2  # LoRA was the stronger photo-only rival there with all labels
 T train --dataset Corel-10K --objective joint --captions qwen $SIGLIP2  # repeated with the new captions
 T train --dataset Corel-10K-unseen --objective classid $SIGLIP2  # secondary: new classes
 T train --dataset Corel-10K-unseen --objective twostage joint --captions qwen $SIGLIP2
