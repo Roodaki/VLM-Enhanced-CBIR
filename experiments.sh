@@ -6,14 +6,15 @@ export HF_HUB_OFFLINE=1  # CLIP is already on disk; a lost connection must not m
 BOTH="Corel-10K GHIM-10K"
 MAIN="unicl infonce proxy classid shuffled"
 
-# A failing command is tried three times, then the queue goes on with the next one.
+# A failing command is tried six times, then the queue goes on with the next one. The wait gives
+# Windows time to enlarge its paging file, the likely cause of "CUDA error: out of memory".
 T() {
-  for attempt in 1 2 3; do
+  for attempt in 1 2 3 4 5 6; do
     python -u -m "vlm_cbir.$@" && return
     code=$?
     if [ $code = 75 ]; then exit 75; fi  # another training holds the GPU
     echo "ATTEMPT $attempt FAILED (exit $code): $*"
-    sleep 20
+    sleep 60
   done
   echo "GAVE UP: $*"
 }
@@ -106,7 +107,7 @@ T train --dataset Corel-10K --objective fourwayid pseudo fourwayguessed fourwayl
 # Two more seeds of the main comparison on Caltech-256. Rules 14 to 16 in seeds_caltech.py.
 for s in 1 2; do
   T train --dataset Caltech-256 --objective fourway fourwayid --seed $s $(SIGLIP2FULL $FULL)
-  T train --dataset Caltech-256 --objective fourwayid --seed $s $SIGLIP2  # strongest photo-only training at seed 0
+  T train --dataset Caltech-256 --objective fourwayid photoonly --seed $s $SIGLIP2  # the two strongest photo-only trainings at seed 0
 done
 T train --dataset Corel-10K --objective joint --captions qwen $SIGLIP2  # repeated with the new captions
 T train --dataset Corel-10K-unseen --objective classid $SIGLIP2  # secondary: new classes

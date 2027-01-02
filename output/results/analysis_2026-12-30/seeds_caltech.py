@@ -19,7 +19,7 @@ with contextlib.redirect_stdout(io.StringIO()):  # its own report is not needed 
     from shared_space import W, ap, bootstrap, fit, sim, val, y
 
 JOINT, SAME = "fourway_siglip2full-3e-5", "fourwayid_siglip2full-3e-5"
-RIVALS = (SAME, "fourwayid_siglip2", "photoonly_siglip2")  # the last one only if it was run for a seed
+RIVALS = (SAME, "fourwayid_siglip2", "photoonly_siglip2")  # the last one joined because it was the strongest at seed 0
 
 
 def done(run, seed):
@@ -33,12 +33,12 @@ def load(run, seed, part):
 
 scores = {}
 for seed in (0, 1, 2):
-    if not all(done(r, seed) for r in (JOINT, *RIVALS[:2])):
+    if not all(done(r, seed) for r in (JOINT, *RIVALS)):
         print(f"seed {seed}: not finished")
         continue
     S, T = sim(load(JOINT, seed, "img")), sim(load(JOINT, seed, "txt"))
     system, weights = fit({(1 - w, w): (1 - w) * S + w * T for w in W})
-    rivals = {r: ap(sim(load(r, seed, "img"))) for r in RIVALS if done(r, seed)}
+    rivals = {r: ap(sim(load(r, seed, "img"))) for r in RIVALS}
     best = max(rivals, key=lambda r: rivals[r].mean())
     scores[seed] = {"system": system, "photos": ap(S), "same loss": rivals[SAME], "best": rivals[best]}
     print(f"seed {seed}: photos + captions {100 * system.mean():.1f} (weights {weights}), photos only {100 * scores[seed]['photos'].mean():.1f};", ", ".join(f"{r} {100 * a.mean():.1f}" for r, a in rivals.items()), f"; best photo-only: {best}", flush=True)
