@@ -48,21 +48,22 @@ def thumb(ids):
 
 
 near = (thumb(val) @ thumb(train).T).max(1)
-A = {n: ap(sim(load(r, "img"))) for n, r in runs.items()}
-groups = np.unique(y)
-G = {n: np.array([a[y == g].mean() for g in groups]) for n, a in A.items()}
-hard = np.argsort(G["ResNet-50"])[:25]  # chosen by a model that is not part of the comparison
-for n, r in runs.items():
-    print(f"{n}: {100 * A[n].mean():.1f}, separate code {plain(r):.1f}; without queries that have a near-identical training photo ({(near >= 0.9).sum()} of {len(y)}) {100 * A[n][near < 0.9].mean():.1f}; 25 groups hardest for ResNet {100 * G[n][hard].mean():.1f}, others {100 * np.delete(G[n], hard).mean():.1f}; groups above 99: {(G[n] > 0.99).sum()}", flush=True)
+if __name__ == "__main__":
+    A = {n: ap(sim(load(r, "img"))) for n, r in runs.items()}
+    groups = np.unique(y)
+    G = {n: np.array([a[y == g].mean() for g in groups]) for n, a in A.items()}
+    hard = np.argsort(G["ResNet-50"])[:25]  # chosen by a model that is not part of the comparison
+    for n, r in runs.items():
+        print(f"{n}: {100 * A[n].mean():.1f}, separate code {plain(r):.1f}; without queries that have a near-identical training photo ({(near >= 0.9).sum()} of {len(y)}) {100 * A[n][near < 0.9].mean():.1f}; 25 groups hardest for ResNet {100 * G[n][hard].mean():.1f}, others {100 * np.delete(G[n], hard).mean():.1f}; groups above 99: {(G[n] > 0.99).sum()}", flush=True)
 
-print("\nDo captions still add? (similarities added)")
-S = {n: sim(load(r, "img")) for n, r in runs.items()}
-T = sim(load(runs["whole side, captions"], "txt"))
-for n in ("whole side, class texts", "whole side, labels only"):
-    alone = (A[n], [1.0])
-    show(f"{n} + captions of the joint run, against its photos only", fit({(1 - w, w): (1 - w) * S[n] + w * T for w in W}), alone)
-    show("the same with captions of the wrong photos", fit({(1 - w, w): (1 - w) * S[n] + w * T[wrong][:, wrong] for w in W}), alone)
-P, R = S["whole side, class texts"], S["ResNet-50"]
-pair = fit({(1 - w, w): (1 - w) * P + w * R for w in W})
-show("class texts + ResNet photos, against its photos only", pair, (A["whole side, class texts"], [1.0]))
-show("both + captions, against both", fit({(1 - a - b, a, b): (1 - a - b) * P + a * R + b * T for a in W for b in W if a + b < 1.001}), pair)
+    print("\nDo captions still add? (similarities added)")
+    S = {n: sim(load(r, "img")) for n, r in runs.items()}
+    T = sim(load(runs["whole side, captions"], "txt"))
+    for n in ("whole side, class texts", "whole side, labels only"):
+        alone = (A[n], [1.0])
+        show(f"{n} + captions of the joint run, against its photos only", fit({(1 - w, w): (1 - w) * S[n] + w * T for w in W}), alone)
+        show("the same with captions of the wrong photos", fit({(1 - w, w): (1 - w) * S[n] + w * T[wrong][:, wrong] for w in W}), alone)
+    P, R = S["whole side, class texts"], S["ResNet-50"]
+    pair = fit({(1 - w, w): (1 - w) * P + w * R for w in W})
+    show("class texts + ResNet photos, against its photos only", pair, (A["whole side, class texts"], [1.0]))
+    show("both + captions, against both", fit({(1 - a - b, a, b): (1 - a - b) * P + a * R + b * T for a in W for b in W if a + b < 1.001}), pair)

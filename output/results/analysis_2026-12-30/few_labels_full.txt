@@ -1,0 +1,48 @@
+
+--- 4 labels per class
+fourwayid_siglip2_qwen_4shot, photos only: 75.0, last epoch 68.4
+fourwayid_siglip2full-3e-5_qwen_4shot, photos only: 75.3, last epoch 72.5
+pseudo_siglip2_qwen_4shot, photos only: 80.1, last epoch 79.8
+pseudo_siglip2full-3e-5_qwen_4shot, photos only: 84.9, last epoch 84.9
+fourwaylabelled_siglip2_qwen_4shot, photos only: 77.6, last epoch 71.7
+fourwaylabelled_siglip2full-3e-5_qwen_4shot: not finished
+fourway_siglip2_qwen_4shot, photos only: 79.4, last epoch 78.4
+fourway_siglip2full-3e-5_qwen_4shot: not finished
+fourwayguessed_siglip2_qwen_4shot, photos only: 82.8, last epoch 82.5
+fourwayguessed_siglip2full-3e-5_qwen_4shot, photos only: 87.9, last epoch 87.9
+information: fourwayid, photos only, whole side against LoRA: 75.3 against 75.0, +0.36 [-1.13, +1.90], weights [1.0]
+information: pseudo, photos only, whole side against LoRA: 84.9 against 80.1, +4.77 [+2.20, +7.44], weights [1.0]
+information: fourwayguessed, photos only, whole side against LoRA: 87.9 against 82.8, +5.13 [+2.96, +7.36], weights [1.0]
+rule 11, photos only, captions on top of guessed labels: 87.9 against 84.9, +3.02 [+1.36, +4.78], weights [1.0]
+best photo-only training: pseudo_siglip2full-3e-5_qwen_4shot
+rule 12, photos + captions (similarities added), against the best photo-only training: 88.8 against 84.9, +3.89 [+2.21, +5.73], weights [0.7, 0.3]
+information: the same, vectors added: 89.1 against 84.9, +4.15 [+2.44, +6.03], weights [0.7, 0.3]
+rule 13, photos only, against the best photo-only training: 87.9 against 84.9, +3.02 [+1.36, +4.78], weights [1.0]
+information: captions at search time on both sides (rival: untrained captions): 88.8 against 85.7, +3.07 [+1.44, +4.80], weights [0.7, 0.3]
+information: captions at search time, against its own photos only: 88.8 against 87.9, +0.87 [+0.19, +1.57], weights [0.7, 0.3]
+
+--- 8 labels per class
+fourwayid_siglip2_qwen_8shot, photos only: 78.1, last epoch 75.5
+fourwayid_siglip2full-3e-5_qwen_8shot, photos only: 82.6, last epoch 81.9
+pseudo_siglip2_qwen_8shot, photos only: 81.5, last epoch 81.2
+pseudo_siglip2full-3e-5_qwen_8shot, photos only: 86.3, last epoch 86.3
+fourwaylabelled_siglip2_qwen_8shot, photos only: 80.9, last epoch 78.0
+fourwaylabelled_siglip2full-3e-5_qwen_8shot: not finished
+fourway_siglip2_qwen_8shot, photos only: 81.9, last epoch 81.9
+fourway_siglip2full-3e-5_qwen_8shot: not finished
+fourwayguessed_siglip2_qwen_8shot, photos only: 83.4, last epoch 83.3
+fourwayguessed_siglip2full-3e-5_qwen_8shot, photos only: 89.0, last epoch 89.0
+information: fourwayid, photos only, whole side against LoRA: 82.6 against 78.1, +4.57 [+1.37, +7.82], weights [1.0]
+information: pseudo, photos only, whole side against LoRA: 86.3 against 81.5, +4.84 [+1.90, +7.97], weights [1.0]
+information: fourwayguessed, photos only, whole side against LoRA: 89.0 against 83.4, +5.65 [+3.19, +8.25], weights [1.0]
+rule 11, photos only, captions on top of guessed labels: 89.0 against 86.3, +2.68 [+1.24, +4.22], weights [1.0]
+best photo-only training: pseudo_siglip2full-3e-5_qwen_8shot
+rule 12, photos + captions (similarities added), against the best photo-only training: 89.4 against 86.3, +3.11 [+1.67, +4.60], weights [0.8, 0.2]
+information: the same, vectors added: 89.9 against 86.3, +3.52 [+2.01, +5.02], weights [0.7, 0.3]
+rule 13, photos only, against the best photo-only training: 89.0 against 86.3, +2.68 [+1.24, +4.22], weights [1.0]
+information: captions at search time on both sides (rival: untrained captions): 89.4 against 86.7, +2.75 [+1.37, +4.16], weights [0.8, 0.2]
+information: captions at search time, against its own photos only: 89.4 against 89.0, +0.43 [+0.00, +0.91], weights [0.8, 0.2]
+
+RULE 11: MET {4: 1, 8: 1}
+RULE 12: MET {4: 1, 8: 1}, setting {4: 'siglip2full-3e-5', 8: 'siglip2full-3e-5'}
+RULE 13: MET {4: 1, 8: 1}, setting {4: 'siglip2full-3e-5', 8: 'siglip2full-3e-5'}
