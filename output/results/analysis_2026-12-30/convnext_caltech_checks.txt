@@ -1,0 +1,17 @@
+photo vectors equal to those of the label-trained run: True
+captions only 92.49, separate code 92.49, logged during training at the best epoch 24: 92.49
+photos only 91.4, separate code 91.4; both at the fixed weight 0.5, separate code 95.2
+photos + captions, against its photos only: 95.2 against 91.4, +3.81 [+2.88, +4.87], weights [0.5, 0.5]
+groups better 144, worse 34, equal 78; every group counted the same +4.35
+photos + captions, against the strongest photo-only training (fourwayid, LoRA): 95.2 against 92.6, +2.55 [+1.62, +3.56], weights [0.5, 0.5]
+joint SigLIP 2 (whole side) with captions, against ConvNeXt with captions: 95.7 against 95.2, +0.48 [-0.11, +1.10], weights [0.5, 0.5]
+
+photo pairs with the label-trained ConvNeXt
+classid_siglip2 + ConvNeXt: 94.4 [0.6, 0.4]
+fourwayid_siglip2 + ConvNeXt: 94.3 [0.7, 0.3]
+classid_siglip2full-3e-5 + ConvNeXt: 94.4 [0.5, 0.5]
+fourwayid_siglip2full-3e-5 + ConvNeXt: 94.6 [0.5, 0.5]
+fourwayid_siglip2full-3e-5 + ConvNeXt, with SigLIP 2 two-stage captions, against the pair: 96.2 against 94.6, +1.58 [+1.04, +2.20], weights [0.3, 0.3, 0.4]
+fourwayid_siglip2full-3e-5 + ConvNeXt, with ConvNeXt two-stage captions, against the pair: 96.3 against 94.6, +1.69 [+1.14, +2.33], weights [0.3, 0.3, 0.4]
+fourwayid_siglip2full-3e-5 + ConvNeXt, with wrong captions, against the pair: 94.6 against 94.6, +0.00 [+0.00, +0.00], weights [0.5, 0.5, 0.0]
+joint SigLIP 2 (whole side) with captions, against that pair: 95.7 against 94.6, +1.08 [+0.29, +1.84], weights [0.5, 0.5]
